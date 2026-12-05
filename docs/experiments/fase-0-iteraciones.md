@@ -12,7 +12,7 @@ natural de forma fiable, y la mayoría de esas iteraciones son solo cambios de d
 
 | # | Petición literal | Tipo (datos / código / SDK) | Check verde al 1er intento | design.md sincronizado | ¿Quedó como se pidió? | Hueco del SDK detectado |
 |---|---|---|---|---|---|---|
-| 1 | | | | | | |
+| 1 | "que el agua frene todavía más al raptor" (del creador) | Datos: `zones.water.params.speedMultiplier` 0.5 → 0.3 | ✅ | ✅ | ✅ Playtest: 9 → 2.7 m/s en el agua | — |
 | 2 | | | | | | |
 | 3 | | | | | | |
 | 4 | | | | | | |

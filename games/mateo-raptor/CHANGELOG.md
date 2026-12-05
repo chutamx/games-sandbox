@@ -2,6 +2,10 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v2 — El agua frena más
+- Ahora el agua te frena todavía más: dentro del agua vas a menos de un tercio de tu velocidad
+  (antes ibas a la mitad). Cruzar el río con un T-Rex cerca es mucho más peligroso.
+
 ## v1 — Primera versión jugable
 - El velociraptor puede correr, saltar y hacer sprint por una isla de jungla.
 - 12 huevos regados por la isla: junta 10 para ganar.

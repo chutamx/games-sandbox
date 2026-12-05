@@ -19,8 +19,8 @@ T-Rex que vigilan la isla lo atrapen.
 
 ## Reglas de juego
 - Al tocar un huevo, lo recoges.
-- El **agua hace más lento al velociraptor** (va a la mitad de velocidad). Cuidado: dentro del agua
-  un T-Rex sí te puede alcanzar.
+- El **agua frena mucho al velociraptor**: dentro del agua avanza a menos de un tercio de su
+  velocidad. Cuidado: ahí un T-Rex te alcanza fácilmente, así que conviene rodear el agua o cruzarla rápido.
 - Después de recibir un golpe parpadeas y eres invencible durante un momento.
 - Los árboles y las rocas bloquean el paso, tanto tuyo como de los T-Rex.
 

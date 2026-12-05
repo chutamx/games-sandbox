@@ -55,7 +55,7 @@
     "water": {
       "name": "Agua",
       "look": { "color": "#2f80ed", "opacity": 0.55 },
-      "params": { "speedMultiplier": 0.5 }
+      "params": { "speedMultiplier": 0.3 }
     }
   },
   "sounds": {

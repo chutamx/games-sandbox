@@ -1,0 +1,596 @@
+import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type RAPIER_NS from '@dimforge/rapier3d-compat';
+import type { Blueprint, EntityDefinition, SceneDefinition, ZoneDefinition } from '@games-sandbox/blueprint';
+import { Stats } from './stats.ts';
+import { createRng } from './rng.ts';
+import type { PositionLike } from './fx.ts';
+
+type Rapier = typeof RAPIER_NS;
+
+export interface Entity {
+  readonly id: number;
+  /** The key of this entity in blueprint.entities (e.g. 'velociraptor'). */
+  readonly kind: string;
+  readonly role: EntityDefinition['role'];
+  readonly tags: readonly string[];
+  /** Copy of blueprint stats with keyed multipliers (see Stats). */
+  readonly stats: Stats;
+  /** Free storage for game code (cooldowns, AI state…). */
+  readonly data: Record<string, unknown>;
+  readonly alive: boolean;
+  readonly position: PositionLike;
+  readonly velocity: PositionLike;
+  readonly grounded: boolean;
+  setPosition(p: PositionLike): void;
+  /** Set horizontal velocity towards (dx, dz) × speed. Keeps vertical velocity (gravity, jumps). */
+  move(dx: number, dz: number, speed: number): void;
+  /** Jump with this upward velocity if standing on something. Returns whether it jumped. */
+  jump(force: number): boolean;
+  /** Add a velocity change (knockback). `stunSeconds` ignores move() for that long. */
+  push(x: number, y: number, z: number, stunSeconds?: number): void;
+  /** Horizontal (x/z) distance, which is what gameplay usually means by "near". */
+  distanceTo(other: Entity | PositionLike): number;
+  /** Normalised horizontal direction to the target ({ x, z }). */
+  directionTo(other: Entity | PositionLike): { x: number; z: number };
+  /** Blink the visual for a while (e.g. invulnerability after a hit). */
+  flash(seconds: number): void;
+  destroy(): void;
+}
+
+export interface ZoneInfo {
+  readonly id: string;
+  readonly name?: string;
+  readonly params: Readonly<Record<string, number>>;
+}
+
+export interface ZoneHandlers {
+  enter?(entity: Entity, zone: ZoneInfo): void;
+  exit?(entity: Entity, zone: ZoneInfo): void;
+}
+
+export interface EntityFilter {
+  kind?: string;
+  role?: EntityDefinition['role'];
+  tag?: string;
+}
+
+export interface World {
+  /** The entity with role 'player', spawned at the scene's playerSpawn. */
+  readonly player: Entity;
+  /** Playable area on the ground (x/z). */
+  readonly bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+  spawn(kind: string, at: PositionLike): Entity;
+  /** Alive entities matching a kind ('egg') or a filter ({ role: 'enemy' }). No argument = all. */
+  find(filter?: string | EntityFilter): Entity[];
+  onZone(zoneId: string, handlers: ZoneHandlers): void;
+  /** Called once when an entity of kind A starts touching an entity of kind B. */
+  onTouch(kindA: string, kindB: string, handler: (a: Entity, b: Entity) => void): void;
+  /** Random point on the ground inside bounds (y = 0). */
+  randomPoint(margin?: number): PositionLike;
+}
+
+const CHARACTER_ROLES = new Set(['player', 'enemy', 'npc']);
+const gltfCache = new Map<string, Promise<GLTF>>();
+
+function halfHeightOf(shape: EntityDefinition['shape'], scale: number): number {
+  const [w, h] = shape.size;
+  return (shape.primitive === 'sphere' ? w / 2 : h / 2) * scale;
+}
+
+class EntityImpl implements Entity {
+  readonly tags: readonly string[];
+  readonly stats: Stats;
+  readonly data: Record<string, unknown> = {};
+  readonly object = new THREE.Group();
+  readonly halfHeight: number;
+  alive = true;
+  private visual = new THREE.Group();
+  private stunTime = 0;
+  private flashTime = 0;
+  private facing = 0;
+  private targetFacing = 0;
+  private bobPhase = Math.random() * Math.PI * 2;
+
+  constructor(
+    readonly id: number,
+    readonly kind: string,
+    readonly def: EntityDefinition,
+    readonly body: RAPIER_NS.RigidBody,
+    readonly collider: RAPIER_NS.Collider,
+    private world: GameWorld,
+    readonly scale: number,
+  ) {
+    this.tags = def.tags;
+    this.stats = new Stats(def.stats);
+    this.halfHeight = halfHeightOf(def.shape, scale);
+    this.object.add(this.visual);
+  }
+
+  get role() {
+    return this.def.role;
+  }
+
+  get position(): PositionLike {
+    const t = this.body.translation();
+    return { x: t.x, y: t.y, z: t.z };
+  }
+
+  get velocity(): PositionLike {
+    const v = this.body.linvel();
+    return { x: v.x, y: v.y, z: v.z };
+  }
+
+  get grounded(): boolean {
+    return this.world.isGrounded(this);
+  }
+
+  get visualRoot(): THREE.Group {
+    return this.visual;
+  }
+
+  setPosition(p: PositionLike): void {
+    this.body.setTranslation(p, true);
+    this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+  }
+
+  move(dx: number, dz: number, speed: number): void {
+    if (!this.alive || this.stunTime > 0) return;
+    const v = this.body.linvel();
+    this.body.setLinvel({ x: dx * speed, y: v.y, z: dz * speed }, true);
+    if (Math.hypot(dx, dz) > 0.05) this.targetFacing = Math.atan2(dx, dz);
+  }
+
+  jump(force: number): boolean {
+    if (!this.alive || !this.grounded) return false;
+    const v = this.body.linvel();
+    this.body.setLinvel({ x: v.x, y: force, z: v.z }, true);
+    return true;
+  }
+
+  push(x: number, y: number, z: number, stunSeconds = 0.3): void {
+    if (!this.alive) return;
+    const v = this.body.linvel();
+    this.body.setLinvel({ x: v.x + x, y: v.y + y, z: v.z + z }, true);
+    this.stunTime = Math.max(this.stunTime, stunSeconds);
+  }
+
+  distanceTo(other: Entity | PositionLike): number {
+    const a = this.position;
+    const b = 'position' in other ? other.position : other;
+    return Math.hypot(b.x - a.x, b.z - a.z);
+  }
+
+  directionTo(other: Entity | PositionLike): { x: number; z: number } {
+    const a = this.position;
+    const b = 'position' in other ? other.position : other;
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const len = Math.hypot(dx, dz) || 1;
+    return { x: dx / len, z: dz / len };
+  }
+
+  flash(seconds: number): void {
+    this.flashTime = seconds;
+  }
+
+  setFacing(angle: number): void {
+    this.facing = this.targetFacing = angle;
+  }
+
+  destroy(): void {
+    if (!this.alive) return;
+    this.alive = false;
+    this.world.queueRemoval(this);
+  }
+
+  /** Copies physics state into the visual. */
+  sync(dt: number, time: number): void {
+    const t = this.body.translation();
+    this.object.position.set(t.x, t.y, t.z);
+    this.stunTime = Math.max(0, this.stunTime - dt);
+
+    if (this.role === 'collectible') {
+      this.visual.position.y = Math.sin(time * 2.5 + this.bobPhase) * 0.15;
+      this.visual.rotation.y += dt * 1.5;
+    } else {
+      let diff = this.targetFacing - this.facing;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      this.facing += diff * Math.min(1, dt * 12);
+      this.visual.rotation.y = this.facing;
+    }
+
+    if (this.flashTime > 0) {
+      this.flashTime -= dt;
+      this.visual.visible = this.flashTime <= 0 || Math.floor(time * 12) % 2 === 0;
+    } else {
+      this.visual.visible = true;
+    }
+  }
+}
+
+interface ZoneInstance {
+  info: ZoneInfo;
+  occupants: Set<EntityImpl>;
+}
+
+function shapeMesh(shape: EntityDefinition['shape'], scale: number): THREE.Mesh {
+  const [w, h, d] = shape.size.map((n) => n * scale) as [number, number, number];
+  let geo: THREE.BufferGeometry;
+  switch (shape.primitive) {
+    case 'box':
+      geo = new THREE.BoxGeometry(w, h, d);
+      break;
+    case 'sphere':
+      geo = new THREE.SphereGeometry(0.5, 24, 16);
+      geo.scale(w, h, d);
+      break;
+    case 'capsule': {
+      const r = Math.min(w, d) / 2;
+      geo = new THREE.CapsuleGeometry(r, Math.max(0.01, h - 2 * r), 6, 16);
+      break;
+    }
+    case 'cylinder':
+      geo = new THREE.CylinderGeometry(w / 2, w / 2, h, 20);
+      break;
+    case 'cone':
+      geo = new THREE.ConeGeometry(w / 2, h, 20);
+      break;
+  }
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: shape.color, roughness: 0.8, flatShading: shape.primitive === 'cone' }));
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/** Cartoon eyes on the +Z face so characters without a model show where they look. */
+function eyes(shape: EntityDefinition['shape'], scale: number): THREE.Group {
+  const [w, h, d] = shape.size.map((n) => n * scale) as [number, number, number];
+  const front = (shape.primitive === 'box' ? d : Math.min(w, d)) / 2;
+  const r = Math.max(0.07, Math.min(w, h) * 0.1);
+  const g = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({ color: '#ffffff' });
+  const black = new THREE.MeshStandardMaterial({ color: '#111111' });
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), white);
+    eye.position.set(side * w * 0.22, h * 0.28, front * 0.92);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(r * 0.5, 10, 6), black);
+    pupil.position.set(0, 0, r * 0.7);
+    eye.add(pupil);
+    g.add(eye);
+  }
+  return g;
+}
+
+export class GameWorld implements World {
+  readonly physics: RAPIER_NS.World;
+  private events: RAPIER_NS.EventQueue;
+  private byCollider = new Map<number, EntityImpl>();
+  private zonesByCollider = new Map<number, ZoneInstance>();
+  private entities: EntityImpl[] = [];
+  private removals: EntityImpl[] = [];
+  private zoneHandlers = new Map<string, ZoneHandlers[]>();
+  private touchHandlers: { a: string; b: string; fn: (a: Entity, b: Entity) => void }[] = [];
+  private nextId = 1;
+  private time = 0;
+  private accumulator = 0;
+  private loader = new GLTFLoader();
+  readonly bounds: World['bounds'];
+  player!: EntityImpl;
+
+  constructor(
+    private R: Rapier,
+    readonly scene: THREE.Scene,
+    private bp: Blueprint,
+    private sceneDef: SceneDefinition,
+    private resolveAsset: (path: string) => string,
+  ) {
+    this.physics = new R.World({ x: 0, y: bp.tuning.gravity ?? -20, z: 0 });
+    this.physics.timestep = 1 / 60;
+    this.events = new R.EventQueue(true);
+    const [gw, gd] = sceneDef.ground.size;
+    this.bounds = { minX: -gw / 2, maxX: gw / 2, minZ: -gd / 2, maxZ: gd / 2 };
+    this.buildEnvironment();
+    this.buildContent();
+  }
+
+  // ---------------------------------------------------------------- construction
+
+  private buildEnvironment() {
+    const { ground, sky, map } = this.sceneDef;
+    const [gw, gd] = ground.size;
+    this.scene.background = new THREE.Color(sky.color);
+    if (sky.fog) this.scene.fog = new THREE.Fog(sky.color, sky.fog.near, sky.fog.far);
+
+    this.scene.add(new THREE.HemisphereLight('#ffffff', '#445533', 1.4));
+    const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
+    sun.position.set(20, 35, 15);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    const s = Math.max(gw, gd) / 2 + 5;
+    Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 120 });
+    this.scene.add(sun);
+
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), new THREE.MeshStandardMaterial({ color: ground.color, roughness: 1 }));
+    plane.rotation.x = -Math.PI / 2;
+    plane.receiveShadow = true;
+    this.scene.add(plane);
+
+    const R = this.R;
+    const fixed = (x: number, y: number, z: number) => this.physics.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(x, y, z));
+    this.physics.createCollider(R.ColliderDesc.cuboid(gw / 2, 0.5, gd / 2), fixed(0, -0.5, 0));
+    // Invisible walls keep everything on the island.
+    const wallH = 10;
+    this.physics.createCollider(R.ColliderDesc.cuboid(0.5, wallH, gd / 2 + 1), fixed(-gw / 2 - 0.5, wallH, 0));
+    this.physics.createCollider(R.ColliderDesc.cuboid(0.5, wallH, gd / 2 + 1), fixed(gw / 2 + 0.5, wallH, 0));
+    this.physics.createCollider(R.ColliderDesc.cuboid(gw / 2 + 1, wallH, 0.5), fixed(0, wallH, -gd / 2 - 0.5));
+    this.physics.createCollider(R.ColliderDesc.cuboid(gw / 2 + 1, wallH, 0.5), fixed(0, wallH, gd / 2 + 0.5));
+
+    if (map) {
+      // Phase 0: maps are visual only; collision comes from the ground + entities.
+      this.loadModel(map).then(
+        (gltf) => this.scene.add(gltf.scene.clone(true)),
+        (err) => console.warn(`[gs] could not load map ${map}:`, err),
+      );
+    }
+  }
+
+  private buildContent() {
+    const sd = this.sceneDef;
+    for (const z of sd.zones) {
+      const def = this.bp.zones[z.zone]!;
+      this.addZone(z.zone, def, z.at, z.size);
+    }
+    const playerKind = Object.keys(this.bp.entities).find((k) => this.bp.entities[k]!.role === 'player')!;
+    const [px, py, pz] = sd.playerSpawn;
+    this.player = this.spawnInternal(playerKind, { x: px, y: py, z: pz });
+
+    for (const p of sd.placements) {
+      const [x, y, z] = p.at;
+      const e = this.spawnInternal(p.entity, { x, y, z }, p.scale);
+      e.setFacing(p.rotationY);
+      if (e.def.physics.body !== 'dynamic') {
+        const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rotationY);
+        e.body.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, false);
+      }
+    }
+
+    for (const s of sd.scatter) {
+      const rng = createRng(s.seed);
+      const margin = 2;
+      const area = s.area ?? { min: [this.bounds.minX + margin, this.bounds.minZ + margin], max: [this.bounds.maxX - margin, this.bounds.maxZ - margin] };
+      const def = this.bp.entities[s.entity]!;
+      const lift = halfHeightOf(def.shape, 1) + (def.role === 'collectible' ? 0.4 : 0.02);
+      for (let i = 0; i < s.count; i++) {
+        const x = area.min[0] + rng() * (area.max[0] - area.min[0]);
+        const z = area.min[1] + rng() * (area.max[1] - area.min[1]);
+        this.spawnInternal(s.entity, { x, y: lift, z });
+      }
+    }
+  }
+
+  private addZone(id: string, def: ZoneDefinition, at: [number, number, number], size: [number, number, number]) {
+    const [x, y, z] = at;
+    const [w, h, d] = size;
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ color: def.look.color, transparent: true, opacity: def.look.opacity, depthWrite: false, roughness: 0.2 }),
+    );
+    mesh.position.set(x, y, z);
+    mesh.receiveShadow = true;
+    this.scene.add(mesh);
+    const body = this.physics.createRigidBody(this.R.RigidBodyDesc.fixed().setTranslation(x, y, z));
+    const collider = this.physics.createCollider(
+      this.R.ColliderDesc.cuboid(w / 2, h / 2, d / 2)
+        .setSensor(true)
+        .setActiveEvents(this.R.ActiveEvents.COLLISION_EVENTS)
+        .setActiveCollisionTypes(this.R.ActiveCollisionTypes.ALL),
+      body,
+    );
+    this.zonesByCollider.set(collider.handle, { info: { id, name: def.name, params: def.params }, occupants: new Set() });
+  }
+
+  private colliderDesc(shape: EntityDefinition['shape'], scale: number): RAPIER_NS.ColliderDesc {
+    const R = this.R;
+    const [w, h, d] = shape.size.map((n) => n * scale) as [number, number, number];
+    switch (shape.primitive) {
+      case 'box':
+        return R.ColliderDesc.cuboid(w / 2, h / 2, d / 2);
+      case 'sphere':
+        return R.ColliderDesc.ball(w / 2);
+      case 'capsule': {
+        const r = Math.min(w, d) / 2;
+        return R.ColliderDesc.capsule(Math.max(0.01, h / 2 - r), r);
+      }
+      case 'cylinder':
+        return R.ColliderDesc.cylinder(h / 2, w / 2);
+      case 'cone':
+        return R.ColliderDesc.cone(h / 2, w / 2);
+    }
+  }
+
+  private spawnInternal(kind: string, at: PositionLike, scale = 1): EntityImpl {
+    const def = this.bp.entities[kind];
+    if (!def) throw new Error(`unknown entity '${kind}': declare it in blueprint.entities`);
+    const R = this.R;
+    const bodyType = def.physics.body;
+    const bodyDesc =
+      bodyType === 'dynamic'
+        ? R.RigidBodyDesc.dynamic().lockRotations().setCcdEnabled(true)
+        : bodyType === 'kinematic'
+          ? R.RigidBodyDesc.kinematicVelocityBased()
+          : R.RigidBodyDesc.fixed();
+    const body = this.physics.createRigidBody(bodyDesc.setTranslation(at.x, at.y, at.z));
+    let cdesc = this.colliderDesc(def.shape, scale).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS);
+    if (bodyType === 'sensor') cdesc = cdesc.setSensor(true).setActiveCollisionTypes(R.ActiveCollisionTypes.ALL);
+    if (bodyType === 'dynamic') {
+      cdesc = cdesc.setFriction(0).setFrictionCombineRule(R.CoefficientCombineRule.Min);
+      if (def.physics.mass) cdesc = cdesc.setMass(def.physics.mass);
+    }
+    const collider = this.physics.createCollider(cdesc, body);
+
+    const entity = new EntityImpl(this.nextId++, kind, def, body, collider, this, scale);
+    const primitive = new THREE.Group();
+    primitive.add(shapeMesh(def.shape, scale));
+    if (CHARACTER_ROLES.has(def.role)) primitive.add(eyes(def.shape, scale));
+    entity.visualRoot.add(primitive);
+    if (def.model) this.attachModel(entity, def, primitive, scale);
+
+    entity.object.position.set(at.x, at.y, at.z);
+    this.scene.add(entity.object);
+    this.byCollider.set(collider.handle, entity);
+    this.entities.push(entity);
+    return entity;
+  }
+
+  private loadModel(path: string): Promise<GLTF> {
+    let p = gltfCache.get(path);
+    if (!p) gltfCache.set(path, (p = this.loader.loadAsync(this.resolveAsset(path))));
+    return p;
+  }
+
+  private attachModel(entity: EntityImpl, def: EntityDefinition, primitive: THREE.Group, scale: number) {
+    this.loadModel(def.model!).then(
+      (gltf) => {
+        if (!entity.alive) return;
+        const model = gltf.scene.clone(true);
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const targetH = halfHeightOf(def.shape, scale) * 2;
+        const k = size.y > 0 ? targetH / size.y : 1;
+        model.scale.setScalar(k);
+        model.position.y = -box.min.y * k - targetH / 2;
+        model.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
+        });
+        primitive.visible = false;
+        entity.visualRoot.add(model);
+      },
+      (err) => console.warn(`[gs] could not load model ${def.model} for '${entity.kind}', using its shape:`, err),
+    );
+  }
+
+  // ---------------------------------------------------------------- public API
+
+  spawn(kind: string, at: PositionLike): Entity {
+    const def = this.bp.entities[kind];
+    if (def?.role === 'player') throw new Error('there is only one player: use world.player');
+    return this.spawnInternal(kind, at);
+  }
+
+  find(filter?: string | EntityFilter): Entity[] {
+    const f: EntityFilter = typeof filter === 'string' ? { kind: filter } : (filter ?? {});
+    return this.entities.filter(
+      (e) => e.alive && (!f.kind || e.kind === f.kind) && (!f.role || e.role === f.role) && (!f.tag || e.tags.includes(f.tag)),
+    );
+  }
+
+  onZone(zoneId: string, handlers: ZoneHandlers): void {
+    if (!this.bp.zones[zoneId]) throw new Error(`unknown zone '${zoneId}': declare it in blueprint.zones`);
+    const list = this.zoneHandlers.get(zoneId) ?? [];
+    list.push(handlers);
+    this.zoneHandlers.set(zoneId, list);
+  }
+
+  onTouch(kindA: string, kindB: string, handler: (a: Entity, b: Entity) => void): void {
+    for (const k of [kindA, kindB]) {
+      if (!this.bp.entities[k]) throw new Error(`unknown entity '${k}' in onTouch: declare it in blueprint.entities`);
+    }
+    this.touchHandlers.push({ a: kindA, b: kindB, fn: handler });
+  }
+
+  randomPoint(margin = 2): PositionLike {
+    const b = this.bounds;
+    return {
+      x: b.minX + margin + Math.random() * (b.maxX - b.minX - 2 * margin),
+      y: 0,
+      z: b.minZ + margin + Math.random() * (b.maxZ - b.minZ - 2 * margin),
+    };
+  }
+
+  // ---------------------------------------------------------------- runtime internals
+
+  isGrounded(e: EntityImpl): boolean {
+    const t = e.body.translation();
+    const ray = new this.R.Ray({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 });
+    const hit = this.physics.castRay(ray, e.halfHeight + 0.15, true, this.R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, e.body);
+    return hit !== null && Math.abs(e.body.linvel().y) < 2.5;
+  }
+
+  queueRemoval(e: EntityImpl): void {
+    this.removals.push(e);
+  }
+
+  /** Fixed-timestep physics + collision dispatch. */
+  step(dt: number): void {
+    this.accumulator = Math.min(this.accumulator + dt, 4 / 60);
+    while (this.accumulator >= 1 / 60) {
+      this.physics.step(this.events);
+      this.events.drainCollisionEvents((h1, h2, started) => this.dispatch(h1, h2, started));
+      this.flushRemovals();
+      this.accumulator -= 1 / 60;
+    }
+  }
+
+  private dispatch(h1: number, h2: number, started: boolean) {
+    const z1 = this.zonesByCollider.get(h1), z2 = this.zonesByCollider.get(h2);
+    if (z1 || z2) {
+      const zone = (z1 ?? z2)!;
+      const entity = this.byCollider.get(z1 ? h2 : h1);
+      if (!entity || !entity.alive) return;
+      const handlers = this.zoneHandlers.get(zone.info.id) ?? [];
+      if (started && !zone.occupants.has(entity)) {
+        zone.occupants.add(entity);
+        handlers.forEach((h) => h.enter?.(entity, zone.info));
+      } else if (!started && zone.occupants.has(entity)) {
+        zone.occupants.delete(entity);
+        handlers.forEach((h) => h.exit?.(entity, zone.info));
+      }
+      return;
+    }
+    if (!started) return;
+    const a = this.byCollider.get(h1), b = this.byCollider.get(h2);
+    if (!a || !b) return;
+    for (const t of this.touchHandlers) {
+      if (!a.alive || !b.alive) return;
+      if (a.kind === t.a && b.kind === t.b) t.fn(a, b);
+      else if (b.kind === t.a && a.kind === t.b) t.fn(b, a);
+    }
+  }
+
+  private flushRemovals() {
+    if (!this.removals.length) return;
+    for (const e of this.removals) {
+      for (const zone of this.zonesByCollider.values()) zone.occupants.delete(e);
+      this.byCollider.delete(e.collider.handle);
+      this.physics.removeRigidBody(e.body);
+      this.scene.remove(e.object);
+    }
+    const dead = new Set(this.removals);
+    this.entities = this.entities.filter((e) => !dead.has(e));
+    this.removals = [];
+  }
+
+  /** Copy physics into visuals; called every rendered frame. */
+  sync(dt: number): void {
+    this.flushRemovals();
+    this.time += dt;
+    for (const e of this.entities) e.sync(dt, this.time);
+  }
+
+  get entityCount(): number {
+    return this.entities.length;
+  }
+
+  dispose(): void {
+    this.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.isMesh) {
+        mesh.geometry.dispose();
+        const m = mesh.material;
+        (Array.isArray(m) ? m : [m]).forEach((x) => x.dispose());
+      }
+    });
+    this.events.free();
+    this.physics.free();
+  }
+}

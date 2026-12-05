@@ -1,0 +1,256 @@
+import { z } from 'zod';
+
+/**
+ * Blueprint v0.1 — the engine-agnostic, data-only description of a game.
+ *
+ * Rule of thumb (see docs/ARCHITECTURE.md, ADR-001):
+ *   - The blueprint holds DATA: entities, stats, tuning numbers, scenes, controls, assets, goals.
+ *   - Game code holds BEHAVIOUR and reads its numbers from the blueprint at runtime.
+ *
+ * Units: meters, seconds, radians. Y is up. Colors are #rrggbb.
+ * Nothing in here may reference Three.js, Rapier or any other engine: a future Godot exporter
+ * must be able to consume this file unchanged.
+ */
+
+export const BLUEPRINT_VERSION = '0.1' as const;
+
+const slug = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'must be kebab-case: lowercase letters, digits and dashes');
+
+const id = z
+  .string()
+  .regex(/^[a-zA-Z][a-zA-Z0-9_]*$/, 'must start with a letter and contain only letters, digits and _');
+
+export const Vec3 = z.tuple([z.number(), z.number(), z.number()]);
+export const Vec2 = z.tuple([z.number(), z.number()]);
+export const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'must be a hex color like #33aa55');
+
+const assetPath = (exts: string[]) =>
+  z
+    .string()
+    .regex(
+      new RegExp(`^assets/[a-zA-Z0-9_\\-/]+\\.(${exts.join('|')})$`),
+      `must be a relative path under assets/ ending in .${exts.join(' / .')}`,
+    );
+
+export const Capability = z.enum([
+  'physics3d',
+  'audio',
+  'gamepad',
+  'saves',
+  'leaderboard',
+  /** Reserved for Profile B (realtime multiplayer, roadmap phase 6). */
+  'multiplayer',
+]);
+
+/** Composite axis bindings produce a 2D vector; everything else is a button. */
+export const AXIS_BINDINGS = ['WASD', 'Arrows', 'LeftStick', 'RightStick'] as const;
+export const PAD_BUTTONS = [
+  'PadA', 'PadB', 'PadX', 'PadY', 'PadLB', 'PadRB', 'PadLT', 'PadRT',
+  'PadSelect', 'PadStart', 'PadUp', 'PadDown', 'PadLeft', 'PadRight',
+] as const;
+const KEY_CODE =
+  /^(Key[A-Z]|Digit[0-9]|Space|Enter|Escape|Tab|Backspace|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/;
+
+export const Binding = z.string().refine(
+  (b) => (AXIS_BINDINGS as readonly string[]).includes(b) || (PAD_BUTTONS as readonly string[]).includes(b) || KEY_CODE.test(b),
+  {
+    message: `unknown binding. Use an axis (${AXIS_BINDINGS.join(', ')}), a pad button (PadA…PadRight) or a KeyboardEvent.code (KeyE, Space, ShiftLeft…)`,
+  },
+);
+
+export const Shape = z.strictObject({
+  primitive: z.enum(['box', 'sphere', 'capsule', 'cylinder', 'cone']),
+  /** Width (x), height (y), depth (z) in meters. Spheres use x as diameter. */
+  size: Vec3,
+  color: Color,
+});
+
+export const EntityDef = z.strictObject({
+  /** Human-facing name, as it appears in the design document. */
+  name: z.string().optional(),
+  role: z.enum(['player', 'enemy', 'collectible', 'prop', 'npc']),
+  /** Optional 3D model. When missing (or while loading) the shape is rendered instead. */
+  model: assetPath(['glb', 'gltf']).optional(),
+  /** Visual fallback AND collision volume. */
+  shape: Shape,
+  physics: z
+    .strictObject({
+      body: z.enum(['dynamic', 'kinematic', 'static', 'sensor']),
+      mass: z.number().positive().optional(),
+    })
+    .default({ body: 'dynamic' }),
+  /** Free-form tunable numbers (speed, hp, jumpForce, damage, points…). Game code reads these. */
+  stats: z.record(id, z.number()).default({}),
+  tags: z.array(id).default([]),
+});
+
+export const ZoneDef = z.strictObject({
+  name: z.string().optional(),
+  look: z.strictObject({ color: Color, opacity: z.number().min(0).max(1).default(0.5) }),
+  /** Tunable numbers for this kind of zone (e.g. speedMultiplier for water). */
+  params: z.record(id, z.number()).default({}),
+});
+
+export const SoundDef = z
+  .strictObject({
+    file: assetPath(['ogg', 'mp3', 'wav']).optional(),
+    /** Procedural fallback so games have sound before any asset exists. */
+    synth: z
+      .strictObject({
+        wave: z.enum(['sine', 'square', 'sawtooth', 'triangle']).default('square'),
+        freq: z.number().positive(),
+        slideTo: z.number().positive().optional(),
+        duration: z.number().positive().max(5),
+      })
+      .optional(),
+    volume: z.number().min(0).max(1).default(0.5),
+  })
+  .refine((s) => s.file || s.synth, { message: 'a sound needs a file, a synth, or both' });
+
+export const SceneDef = z.strictObject({
+  id,
+  name: z.string().optional(),
+  ground: z.strictObject({ size: Vec2, color: Color }),
+  sky: z
+    .strictObject({
+      color: Color,
+      fog: z.strictObject({ near: z.number().nonnegative(), far: z.number().positive() }).optional(),
+    })
+    .default({ color: '#87ceeb' }),
+  map: assetPath(['glb', 'gltf']).optional(),
+  playerSpawn: Vec3,
+  placements: z
+    .array(
+      z.strictObject({
+        entity: id,
+        at: Vec3,
+        rotationY: z.number().default(0),
+        scale: z.number().positive().default(1),
+      }),
+    )
+    .default([]),
+  /** Random placement inside an area (x/z bounds). Deterministic for a given seed. */
+  scatter: z
+    .array(
+      z.strictObject({
+        entity: id,
+        count: z.number().int().positive().max(500),
+        area: z.strictObject({ min: Vec2, max: Vec2 }).optional(),
+        seed: z.number().int().default(1),
+      }),
+    )
+    .default([]),
+  zones: z.array(z.strictObject({ zone: id, at: Vec3, size: Vec3 })).default([]),
+});
+
+export const GoalDef = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('event'),
+    /** The goal triggers once the game code has emitted this event `count` times. */
+    event: id,
+    count: z.number().int().positive().default(1),
+    description: z.string(),
+  }),
+  z.strictObject({
+    type: z.literal('timer'),
+    seconds: z.number().positive(),
+    description: z.string(),
+  }),
+]);
+
+export const CameraDef = z
+  .strictObject({
+    mode: z.enum(['follow', 'top-down', 'fixed']).default('follow'),
+    distance: z.number().positive().default(10),
+    height: z.number().default(6),
+    fov: z.number().min(20).max(120).default(60),
+  })
+  .default({ mode: 'follow', distance: 10, height: 6, fov: 60 });
+
+export const BlueprintSchema = z
+  .strictObject({
+    /** Optional pointer to blueprint.schema.json for editor autocomplete. */
+    $schema: z.string().optional(),
+    blueprintVersion: z.literal(BLUEPRINT_VERSION),
+    game: z.strictObject({
+      slug,
+      title: z.string().min(1),
+      /** Language of the few texts the SDK shows by itself (start / pause / win / lose screens). */
+      locale: z.enum(['es', 'en']).default('en'),
+    }),
+    /** 'local' = Profile A (everything in the browser). 'realtime' = Profile B (not available yet). */
+    profile: z.enum(['local', 'realtime']).default('local'),
+    capabilities: z.array(Capability).default([]),
+    controls: z.record(id, z.array(Binding).min(1)),
+    camera: CameraDef,
+    /** Global tunable numbers (gravity, difficulty multipliers, spawn rates…). */
+    tuning: z.record(id, z.number()).default({}),
+    entities: z.record(id, EntityDef),
+    zones: z.record(id, ZoneDef).default({}),
+    sounds: z.record(id, SoundDef).default({}),
+    scenes: z.array(SceneDef).min(1),
+    goals: z.strictObject({
+      win: z.array(GoalDef).min(1),
+      lose: z.array(GoalDef).default([]),
+    }),
+  })
+  .superRefine((bp, ctx) => {
+    const issue = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: 'custom', path, message });
+
+    if (bp.profile === 'realtime') {
+      issue(['profile'], "'realtime' (Profile B, multiplayer) is not available yet — roadmap phase 6. Use 'local'.");
+    }
+    if (bp.capabilities.includes('multiplayer')) {
+      issue(['capabilities'], "'multiplayer' is reserved for roadmap phase 6.");
+    }
+
+    const entityIds = Object.keys(bp.entities);
+    const players = entityIds.filter((e) => bp.entities[e]?.role === 'player');
+    if (players.length !== 1) {
+      issue(['entities'], `exactly one entity must have role 'player' (found ${players.length}: ${players.join(', ') || 'none'})`);
+    }
+
+    const needsPhysics = Object.values(bp.entities).some((e) => e.physics.body !== 'static');
+    if (needsPhysics && !bp.capabilities.includes('physics3d')) {
+      issue(['capabilities'], "entities use non-static bodies: add 'physics3d' to capabilities");
+    }
+    if (Object.keys(bp.sounds).length > 0 && !bp.capabilities.includes('audio')) {
+      issue(['capabilities'], "sounds are declared: add 'audio' to capabilities");
+    }
+    const usesPad = Object.values(bp.controls).flat().some((b) => b.startsWith('Pad') || b.endsWith('Stick'));
+    if (usesPad && !bp.capabilities.includes('gamepad')) {
+      issue(['capabilities'], "controls use gamepad bindings: add 'gamepad' to capabilities");
+    }
+
+    const known = (list: string[]) => `available: ${list.join(', ') || '(none)'}`;
+    const zoneIds = Object.keys(bp.zones);
+    const sceneIds = new Set<string>();
+    bp.scenes.forEach((scene, si) => {
+      if (sceneIds.has(scene.id)) issue(['scenes', si, 'id'], `duplicate scene id '${scene.id}'`);
+      sceneIds.add(scene.id);
+      scene.placements.forEach((p, pi) => {
+        if (!bp.entities[p.entity]) issue(['scenes', si, 'placements', pi, 'entity'], `unknown entity '${p.entity}' — ${known(entityIds)}`);
+        else if (bp.entities[p.entity]?.role === 'player') issue(['scenes', si, 'placements', pi, 'entity'], 'the player is placed with playerSpawn, not placements');
+      });
+      scene.scatter.forEach((s, i) => {
+        if (!bp.entities[s.entity]) issue(['scenes', si, 'scatter', i, 'entity'], `unknown entity '${s.entity}' — ${known(entityIds)}`);
+      });
+      scene.zones.forEach((z, zi) => {
+        if (!bp.zones[z.zone]) issue(['scenes', si, 'zones', zi, 'zone'], `unknown zone '${z.zone}' — ${known(zoneIds)}`);
+      });
+    });
+  });
+
+/** What authors (humans/agents) write: defaults may be omitted. */
+export type BlueprintInput = z.input<typeof BlueprintSchema>;
+/** What the runtime receives after parsing: every default filled in. */
+export type Blueprint = z.output<typeof BlueprintSchema>;
+export type EntityDefinition = Blueprint['entities'][string];
+export type ZoneDefinition = Blueprint['zones'][string];
+export type SoundDefinition = Blueprint['sounds'][string];
+export type SceneDefinition = Blueprint['scenes'][number];
+export type GoalDefinition = Blueprint['goals']['win'][number];
+export type CapabilityName = z.infer<typeof Capability>;

@@ -1,0 +1,21 @@
+{
+  "name": "@games-sandbox/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Runtime SDK every generated game imports: rendering, physics, input, audio, fx, UI and storage behind one small API.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./host-protocol": "./src/host-protocol.ts"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@games-sandbox/blueprint": "0.1.0",
+    "howler": "^2.2.4",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/howler": "^2.2.13",
+    "@types/three": "^0.187.0"
+  }
+}

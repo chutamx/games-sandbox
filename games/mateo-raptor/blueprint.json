@@ -1,0 +1,102 @@
+{
+  "$schema": "../../packages/blueprint/blueprint.schema.json",
+  "blueprintVersion": "0.1",
+  "game": { "slug": "mateo-raptor", "title": "Raptor de la Jungla", "locale": "es" },
+  "profile": "local",
+  "capabilities": ["physics3d", "audio", "gamepad", "leaderboard"],
+  "controls": {
+    "move": ["WASD", "Arrows", "LeftStick"],
+    "jump": ["Space", "PadA"],
+    "sprint": ["ShiftLeft", "PadRB"]
+  },
+  "camera": { "mode": "follow", "distance": 12, "height": 8, "fov": 55 },
+  "tuning": {
+    "gravity": -24,
+    "sprintMultiplier": 1.4,
+    "invulnerableSeconds": 1.5,
+    "trexRestSeconds": 1.2,
+    "trexWanderSpeedFactor": 0.4
+  },
+  "entities": {
+    "velociraptor": {
+      "name": "Velociraptor",
+      "role": "player",
+      "shape": { "primitive": "capsule", "size": [0.9, 1.6, 0.9], "color": "#e07b39" },
+      "physics": { "body": "dynamic" },
+      "stats": { "speed": 9, "jumpForce": 8, "hp": 3 }
+    },
+    "trex": {
+      "name": "T-Rex",
+      "role": "enemy",
+      "shape": { "primitive": "capsule", "size": [2.2, 3.6, 2.2], "color": "#3f6b35" },
+      "physics": { "body": "dynamic", "mass": 50 },
+      "stats": { "speed": 6.5, "sightRange": 16, "damage": 1, "knockback": 12 }
+    },
+    "egg": {
+      "name": "Huevo",
+      "role": "collectible",
+      "shape": { "primitive": "sphere", "size": [0.6, 0.8, 0.6], "color": "#f5ecd2" },
+      "physics": { "body": "sensor" }
+    },
+    "tree": {
+      "name": "Árbol",
+      "role": "prop",
+      "shape": { "primitive": "cone", "size": [2.4, 5, 2.4], "color": "#2e6b2e" },
+      "physics": { "body": "static" }
+    },
+    "rock": {
+      "name": "Roca",
+      "role": "prop",
+      "shape": { "primitive": "box", "size": [2.5, 1.6, 2.2], "color": "#8a8a8a" },
+      "physics": { "body": "static" }
+    }
+  },
+  "zones": {
+    "water": {
+      "name": "Agua",
+      "look": { "color": "#2f80ed", "opacity": 0.55 },
+      "params": { "speedMultiplier": 0.5 }
+    }
+  },
+  "sounds": {
+    "pickup": { "synth": { "wave": "square", "freq": 660, "slideTo": 1320, "duration": 0.12 }, "volume": 0.4 },
+    "jump": { "synth": { "wave": "triangle", "freq": 300, "slideTo": 600, "duration": 0.15 }, "volume": 0.4 },
+    "splash": { "synth": { "wave": "sine", "freq": 220, "slideTo": 110, "duration": 0.25 }, "volume": 0.5 },
+    "hurt": { "synth": { "wave": "sawtooth", "freq": 220, "slideTo": 70, "duration": 0.35 }, "volume": 0.5 },
+    "roar": { "synth": { "wave": "sawtooth", "freq": 110, "slideTo": 55, "duration": 0.6 }, "volume": 0.5 }
+  },
+  "scenes": [
+    {
+      "id": "jungle1",
+      "name": "Jungla — Isla 1",
+      "ground": { "size": [60, 60], "color": "#5a8f3c" },
+      "sky": { "color": "#9fd4f0", "fog": { "near": 35, "far": 90 } },
+      "playerSpawn": [0, 1, 20],
+      "zones": [
+        { "zone": "water", "at": [-12, 0.4, 6], "size": [12, 0.8, 9] },
+        { "zone": "water", "at": [13, 0.4, -4], "size": [6, 0.8, 34] }
+      ],
+      "placements": [
+        { "entity": "trex", "at": [-16, 2, -16] },
+        { "entity": "trex", "at": [18, 2, -20] },
+        { "entity": "rock", "at": [4, 0.8, 8], "rotationY": 0.4 },
+        { "entity": "rock", "at": [-4, 0.8, -6], "rotationY": 1.1, "scale": 1.4 },
+        { "entity": "rock", "at": [22, 0.8, 14] },
+        { "entity": "rock", "at": [-22, 0.8, -4], "rotationY": 0.8 }
+      ],
+      "scatter": [
+        { "entity": "egg", "count": 12, "seed": 7, "area": { "min": [-26, -26], "max": [26, 16] } },
+        { "entity": "tree", "count": 16, "seed": 3, "area": { "min": [-28, -28], "max": [28, 12] } }
+      ]
+    }
+  ],
+  "goals": {
+    "win": [
+      { "type": "event", "event": "eggCollected", "count": 10, "description": "Recuperaste 10 huevos antes del atardecer." }
+    ],
+    "lose": [
+      { "type": "event", "event": "raptorDefeated", "description": "El T-Rex te atrapó." },
+      { "type": "timer", "seconds": 150, "description": "Se puso el sol y se acabó el tiempo." }
+    ]
+  }
+}

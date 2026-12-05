@@ -1,0 +1,14 @@
+{
+  "name": "@games-sandbox/blueprint",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Engine-agnostic game blueprint: schema, validation and JSON Schema export.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./blueprint.schema.json": "./blueprint.schema.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

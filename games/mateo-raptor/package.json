@@ -1,0 +1,15 @@
+{
+  "name": "@games/mateo-raptor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@games-sandbox/blueprint": "0.1.0",
+    "@games-sandbox/sdk": "0.1.0"
+  }
+}

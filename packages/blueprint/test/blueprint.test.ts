@@ -1,0 +1,64 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { validateBlueprint, type BlueprintInput } from '../src/index.ts';
+
+const mateo = JSON.parse(readFileSync(join(import.meta.dirname, '../../../games/mateo-raptor/blueprint.json'), 'utf8')) as BlueprintInput;
+const clone = (): any => structuredClone(mateo);
+
+describe('blueprint v0.1', () => {
+  it('accepts the example game and fills defaults', () => {
+    const r = validateBlueprint(mateo);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.blueprint.entities.rock!.tags).toEqual([]);
+    expect(r.blueprint.scenes[0]!.placements[2]!.scale).toBe(1);
+  });
+
+  it('rejects references to unknown entities with a readable path', () => {
+    const bp = clone();
+    bp.scenes[0].placements.push({ entity: 'rok', at: [0, 0, 0] });
+    const r = validateBlueprint(bp);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors.some((e) => e.startsWith('scenes[0].placements[6].entity') && e.includes("unknown entity 'rok'"))).toBe(true);
+  });
+
+  it('requires exactly one player', () => {
+    const bp = clone();
+    bp.entities.trex.role = 'player';
+    const r = validateBlueprint(bp);
+    expect(r.ok).toBe(false);
+  });
+
+  it('rejects typos in structural keys (strict objects)', () => {
+    const bp = clone();
+    bp.camera.distnace = 3;
+    expect(validateBlueprint(bp).ok).toBe(false);
+  });
+
+  it('requires capabilities for what the blueprint uses', () => {
+    const bp = clone();
+    bp.capabilities = ['physics3d', 'gamepad'];
+    const r = validateBlueprint(bp);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors.join()).toContain("add 'audio'");
+  });
+
+  it('keeps Profile B closed until phase 6', () => {
+    const bp = clone();
+    bp.profile = 'realtime';
+    expect(validateBlueprint(bp).ok).toBe(false);
+  });
+
+  it('rejects assets outside assets/ and unknown bindings', () => {
+    const bp = clone();
+    bp.entities.egg.model = '../secret.glb';
+    bp.controls.jump = ['Spacebar'];
+    const r = validateBlueprint(bp);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors.length).toBeGreaterThanOrEqual(2);
+  });
+});

@@ -1,0 +1,33 @@
+# games-sandbox
+
+Plataforma para **diseñar videojuegos 3D web conversando**: el creador habla de historia, reglas y
+diversión; un agente mantiene sincronizados el documento de diseño humano y el juego ejecutable.
+
+> Estado: **Fase 0**, contrato SDK + blueprint y un juego de referencia jugable. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Inicio rápido
+```bash
+npm install
+npm run dev          # abre Raptor de la Jungla en http://localhost:5173
+npm run check        # validar → lint → typecheck → tests → build
+npm run smoke        # playtest headless (necesita Chromium de Playwright)
+```
+Controles: WASD/flechas o stick izquierdo para moverse · Espacio/Ⓐ para saltar · Shift/RB para sprint · Esc/Start para pausar.
+
+## Estructura
+```
+packages/
+  blueprint/   @games-sandbox/blueprint: formato de datos del juego (Zod → validación + JSON Schema)
+  sdk/         @games-sandbox/sdk: runtime (Three.js + Rapier3D + Howler + Gamepad) tras una API mínima
+games/
+  mateo-raptor/  juego de referencia: design.md (Capa 1) · blueprint.json + src/ (Capa 2)
+scripts/       validate-blueprints · check-game-sources (APIs prohibidas) · smoke-test
+docs/          ROADMAP · ARCHITECTURE (+ ADRs) · sdk · blueprint · experiments/
+CLAUDE.md      System Context del agente (Capa 2)
+```
+
+## Documentación
+- [Roadmap por fases](docs/ROADMAP.md)
+- [Arquitectura y decisiones (ADR)](docs/ARCHITECTURE.md)
+- [Referencia del SDK](docs/sdk.md)
+- [Formato del blueprint](docs/blueprint.md)

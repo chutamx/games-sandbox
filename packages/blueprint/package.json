@@ -2,6 +2,7 @@
   "name": "@games-sandbox/blueprint",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Engine-agnostic game blueprint: schema, validation and JSON Schema export.",
   "exports": {

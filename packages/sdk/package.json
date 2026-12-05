@@ -2,6 +2,7 @@
   "name": "@games-sandbox/sdk",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Runtime SDK every generated game imports: rendering, physics, input, audio, fx, UI and storage behind one small API.",
   "exports": {

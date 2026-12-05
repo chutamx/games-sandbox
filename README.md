@@ -31,3 +31,6 @@ CLAUDE.md      System Context del agente (Capa 2)
 - [Arquitectura y decisiones (ADR)](docs/ARCHITECTURE.md)
 - [Referencia del SDK](docs/sdk.md)
 - [Formato del blueprint](docs/blueprint.md)
+
+## Licencia
+[MIT](LICENSE)

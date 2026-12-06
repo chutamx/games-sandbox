@@ -1,37 +1,60 @@
-# Experimento Fase 0 — 10 iteraciones sobre "Raptor de la Jungla"
+# Experimento Fase 0 — Iteraciones sobre el contrato SDK + blueprint
 
-**Pregunta:** ¿el contrato SDK + blueprint permite iterar un juego con peticiones en lenguaje
-natural de forma fiable, y la mayoría de esas iteraciones son solo cambios de datos?
+**Pregunta:** ¿el contrato SDK + blueprint permite construir e iterar un juego a partir de peticiones
+en lenguaje natural de forma fiable? ¿Cuántas se resuelven solo con datos y qué le falta al SDK?
 
-**Cómo correrlo**
-1. El creador (idealmente Mateo) pide un cambio con sus palabras. Se copia **literal** abajo.
-2. El agente sigue el flujo de `CLAUDE.md` sin ayuda extra.
-3. Se registra el resultado. Se juega el resultado antes de pasar a la siguiente petición.
+**Criterio de salida de la Fase 0:** ≥ 8/10 con check verde al primer intento (tras extender el SDK
+cuando haga falta) · 10/10 con `design.md` sincronizado · huecos del SDK detectados, resueltos o
+priorizados · **Hito 1 con Mateo superado** (ver abajo).
 
-**Criterio de salida de la Fase 0:** ≥ 8/10 con check verde al primer intento · ≥ 50 % solo datos · 10/10 con `design.md` sincronizado.
+---
 
-| # | Petición literal | Tipo (datos / código / SDK) | Check verde al 1er intento | design.md sincronizado | ¿Quedó como se pidió? | Hueco del SDK detectado |
+## A. Piloto — "Raptor de la Jungla" (juego de ejemplo)
+
+| # | Petición literal | Tipo | Check verde 1er intento | design.md sincronizado | Resultado | Hueco del SDK |
 |---|---|---|---|---|---|---|
-| 1 | "que el agua frene todavía más al raptor" (del creador) | Datos: `zones.water.params.speedMultiplier` 0.5 → 0.3 | ✅ | ✅ | ✅ Playtest: 9 → 2.7 m/s en el agua | — |
-| 2 | | | | | | |
-| 3 | | | | | | |
-| 4 | | | | | | |
-| 5 | | | | | | |
-| 6 | | | | | | |
-| 7 | | | | | | |
-| 8 | | | | | | |
-| 9 | | | | | | |
-| 10 | | | | | | |
+| P1 | "que el agua frene todavía más al raptor" (del creador) | Datos: `zones.water.params.speedMultiplier` 0.5 → 0.3 | ✅ | ✅ | ✅ Playtest: 9 → 2.7 m/s en el agua | — |
 
-**Ideas de peticiones para arrancar** (mezcla de datos y código):
-- "Que el agua frene todavía más al raptor."
-- "Que haya 20 huevos y haya que juntar 15."
-- "Agrega un huevo dorado que vale por 3."
-- "Que el T-Rex no pueda entrar al agua."
-- "Que el raptor pueda dar un doble salto."
-- "Pon lava que quita un corazón."
-- "Que de noche se vea más oscuro cuando quedan 30 segundos."
-- "Un T-Rex bebé que es rápido pero no hace daño, solo empuja."
+---
+
+## B. Experimento automatizado — "Dinos Galácticos" (el juego real de Mateo)
+
+### Por qué así
+Las peticiones **no las invento yo**: salen del GDD *Dinos Galácticos: La Venganza del Multiverso*,
+escrito a partir de la conversación entre Mateo y Gemini **antes** de que existiera games-sandbox.
+Así el contrato se pone a prueba contra ideas reales que no se pensaron a la medida de la plataforma.
+Se omite la sección técnica del GDD (§7): la plataforma ya cubre esa parte.
+
+Cada petición se redacta como la diría Mateo y cita la sección del GDD de donde sale. El agente
+(Claude) sigue el flujo de `CLAUDE.md` sin atajos, y cuando el SDK no alcanza lo amplía en un commit
+aparte, con tests.
+
+### Sesgos conocidos (y cómo se compensan)
+- **El mismo agente diseñó el SDK y ejecuta las iteraciones**, así que puede "saber" cómo encajar
+  las cosas. Se compensa con peticiones tomadas literalmente de un documento previo y registrando
+  cada extensión del SDK como hueco, aunque se resuelva en el momento.
+- **Las métricas miden el contrato, no la diversión.** Por eso se mantienen los **hitos con Mateo**:
+  él juega y opina. Son los mismos hitos de validación que propone el GDD (§8).
+
+### Hitos con Mateo (validación humana)
+| Hito | Después de | Qué valida Mateo (GDD §8) |
+|---|---|---|
+| **H1** | Iteración B3 | "Mateo mueve a los 3 dinosaurios y ve los colores galácticos en el T-Rex" |
+| **H2** | Iteración B10 | "Mateo juega el Nivel 1 completo y da feedback sobre velocidad, dificultad y poderes" |
+
+### Iteraciones (vertical slice del Nivel 1 — Galaxia Acuática)
+| # | Petición (voz de Mateo) | Fuente GDD | Tipo | Check verde 1er intento | design.md | Resultado | Hueco del SDK |
+|---|---|---|---|---|---|---|---|
+| B1 | "Quiero ver a mi T-Rex Galáctico con su piel de estrellas, en el planeta del océano con la gasolinera espacial" | §2.1, §5.1, §6.1 | | | | | |
+| B2 | "Que pueda cambiar entre el T-Rex, el Velociraptor y el Triceratops, y los otros dos me sigan" | §3, §4.2 | | | | | |
+| B3 | "El agua ralentiza al Velociraptor, pero a los otros no" | §1.2, §3.1 | | | | | |
+| B4 | "La nave se queda sin gasolina galáctica y hay que recargarla en la gasolinera" | §4.3, §5.1.b | | | | | |
+| B5 | "Un Espinosaurio cree que les robamos la comida; le decimos '¡Solo queremos gasolina galáctica!' y dice '¡Es mentira!'" | §5.1.a | | | | | |
+| B6 | "Que los dinos puedan pegar: mordida, patadas y embestida" | §3.1, §4.2 | | | | | |
+| B7 | "Al 30 % de gasolina los Espinosaurios atacan en oleadas" | §5.1.b | | | | | |
+| B8 | "A la mitad, arrastran al Velociraptor al fondo del agua y se le acaba el aire" | §4.3, §5.1.c | | | | | |
+| B9 | "El Triceratops se enoja, despierta su poder y lanza la onda de choque que abre el agua" | §5.1.d | | | | | |
+| B10 | "Cuando la gasolina llega al 100 % despegamos hacia la Galaxia 2: ¡ganamos el nivel!" | §5.1.e | | | | | |
 
 ## Conclusiones
 _(llenar al terminar: huecos priorizados para el SDK v0.2, fricciones del flujo, cambios al CLAUDE.md)_

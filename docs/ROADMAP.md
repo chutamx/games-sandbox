@@ -37,14 +37,17 @@ en lenguaje natural, la mayoría como cambios de datos.
 - ✅ Pipeline de verificación `npm run check`: validar blueprints → lint de APIs prohibidas → typecheck → tests → build.
 - ✅ Smoke test en navegador headless (`npm run smoke`) con ganchos de depuración (`window.__gs.inspect/teleport/eventCount`).
 - ✅ `CLAUDE.md` = System Context de la Capa 2.
-- ⬜ **Experimento de 10 iteraciones** sobre el juego de Mateo, registrado en
+- 🟡 **Experimento de 10 iteraciones automatizado** a partir del GDD real de Mateo (*Dinos Galácticos*),
+  con 2 hitos de validación humana, registrado en
   [`docs/experiments/fase-0-iteraciones.md`](experiments/fase-0-iteraciones.md).
-- ⬜ Repasar `design.md` con Mateo (el actual es un borrador de ejemplo).
 
 **Criterio de salida**
-- De 10 peticiones reales en lenguaje natural: **≥ 8 pasan `npm run check` al primer intento**,
-  **≥ 50 % se resuelven solo con cambios de datos** (blueprint) y en **10/10** el `design.md` queda sincronizado.
-- La lista de huecos del SDK detectados en el experimento está priorizada para la Fase 1.
+- De las 10 peticiones del GDD de Mateo: **≥ 8 pasan `npm run check` al primer intento** (una vez
+  ampliado el SDK cuando haga falta) y en **10/10** el `design.md` queda sincronizado.
+- Cada hueco del SDK detectado queda resuelto o priorizado para la Fase 1.
+- **Hitos H1 y H2 con Mateo**: mueve a los 3 dinos y ve los colores galácticos; juega el Nivel 1 completo.
+- Se mide también qué porcentaje de cambios fue solo de datos. En un juego que arranca de cero se
+  espera que sea bajo al principio; la señal importante es que vaya subiendo.
 
 **Fuera de alcance:** servidor, base de datos, autenticación, UI web de plataforma, multijugador.
 

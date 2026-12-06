@@ -34,12 +34,15 @@ Valida siempre con `npm run validate`. Los errores incluyen la ruta exacta y qu�
   "name": "T-Rex",                  // nombre humano (como en design.md)
   "role": "enemy",                  // player | enemy | collectible | prop | npc
   "model": "assets/trex.glb",       // opcional; si falta (o mientras carga) se dibuja la forma
-  "shape": { "primitive": "capsule", "size": [2.2, 3.6, 2.2], "color": "#3f6b35" },
+  "shape": { "primitive": "capsule", "size": [2.2, 3.6, 2.2], "color": "#3f6b35", "finish": "matte" },
   "physics": { "body": "dynamic", "mass": 50 },  // dynamic | kinematic | static | sensor
   "stats": { "speed": 6.5, "damage": 1 },        // números libres que lee el código
   "tags": ["boss"]
 }
 ```
+- `shape.finish` describe la superficie por intención: `matte` (normal, por defecto), `glow` (emite
+  luz propia: neón, energía) o `galaxy` (cielo estrellado y nebulosa vivos dentro del cuerpo, con
+  borde brillante; `color` tiñe la nebulosa). Un exportador a otro motor traduce cada intención a su propio material.
 - `shape` es a la vez el **visual de respaldo** y el **volumen de colisión**. `size` = ancho, alto, fondo
   (en la esfera, x es el diámetro de colisión y el visual se deforma con los tres valores: sirve para un huevo).
 - Personajes (`player`, `enemy`, `npc`) sin modelo reciben ojos para que se vea hacia dónde miran.

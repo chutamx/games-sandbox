@@ -15,6 +15,17 @@ describe('blueprint v0.1', () => {
     expect(r.blueprint.scenes[0]!.placements[2]!.scale).toBe(1);
   });
 
+  it('defaults shape finish to matte and accepts glow/galaxy, rejecting others', () => {
+    const r = validateBlueprint(mateo);
+    expect(r.ok && r.blueprint.entities.rock!.shape.finish).toBe('matte');
+    const bp = clone();
+    bp.entities.velociraptor.shape.finish = 'galaxy';
+    bp.entities.egg.shape.finish = 'glow';
+    expect(validateBlueprint(bp).ok).toBe(true);
+    bp.entities.rock.shape.finish = 'shiny';
+    expect(validateBlueprint(bp).ok).toBe(false);
+  });
+
   it('rejects references to unknown entities with a readable path', () => {
     const bp = clone();
     bp.scenes[0].placements.push({ entity: 'rok', at: [0, 0, 0] });

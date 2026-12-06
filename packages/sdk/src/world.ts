@@ -4,6 +4,7 @@ import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import type { Blueprint, EntityDefinition, SceneDefinition, ZoneDefinition } from '@games-sandbox/blueprint';
 import { Stats } from './stats.ts';
 import { createRng } from './rng.ts';
+import { MaterialLibrary } from './materials.ts';
 import type { PositionLike } from './fx.ts';
 
 type Rapier = typeof RAPIER_NS;
@@ -213,7 +214,7 @@ interface ZoneInstance {
   occupants: Set<EntityImpl>;
 }
 
-function shapeMesh(shape: EntityDefinition['shape'], scale: number): THREE.Mesh {
+function shapeMesh(shape: EntityDefinition['shape'], scale: number, materials: MaterialLibrary): THREE.Mesh {
   const [w, h, d] = shape.size.map((n) => n * scale) as [number, number, number];
   let geo: THREE.BufferGeometry;
   switch (shape.primitive) {
@@ -236,7 +237,7 @@ function shapeMesh(shape: EntityDefinition['shape'], scale: number): THREE.Mesh 
       geo = new THREE.ConeGeometry(w / 2, h, 20);
       break;
   }
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: shape.color, roughness: 0.8, flatShading: shape.primitive === 'cone' }));
+  const mesh = new THREE.Mesh(geo, materials.create(shape));
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
@@ -274,6 +275,7 @@ export class GameWorld implements World {
   private time = 0;
   private accumulator = 0;
   private loader = new GLTFLoader();
+  private materials = new MaterialLibrary();
   readonly bounds: World['bounds'];
   player!: EntityImpl;
 
@@ -430,7 +432,7 @@ export class GameWorld implements World {
 
     const entity = new EntityImpl(this.nextId++, kind, def, body, collider, this, scale);
     const primitive = new THREE.Group();
-    primitive.add(shapeMesh(def.shape, scale));
+    primitive.add(shapeMesh(def.shape, scale, this.materials));
     if (CHARACTER_ROLES.has(def.role)) primitive.add(eyes(def.shape, scale));
     entity.visualRoot.add(primitive);
     if (def.model) this.attachModel(entity, def, primitive, scale);
@@ -574,6 +576,7 @@ export class GameWorld implements World {
   sync(dt: number): void {
     this.flushRemovals();
     this.time += dt;
+    this.materials.update(this.time);
     for (const e of this.entities) e.sync(dt, this.time);
   }
 

@@ -65,6 +65,13 @@ export const Shape = z.strictObject({
   /** Width (x), height (y), depth (z) in meters. Spheres use x as diameter. */
   size: Vec3,
   color: Color,
+  /**
+   * Surface finish, described by intent (not by engine):
+   *  - matte:  regular lit surface.
+   *  - glow:   emits its own light (neon, energy, screens).
+   *  - galaxy: living starfield + nebula inside the body with a bright rim; `color` tints the nebula.
+   */
+  finish: z.enum(['matte', 'glow', 'galaxy']).default('matte'),
 });
 
 export const EntityDef = z.strictObject({

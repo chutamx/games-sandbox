@@ -179,6 +179,15 @@
               "color": {
                 "type": "string",
                 "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "finish": {
+                "default": "matte",
+                "type": "string",
+                "enum": [
+                  "matte",
+                  "glow",
+                  "galaxy"
+                ]
               }
             },
             "required": [

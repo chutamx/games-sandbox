@@ -97,7 +97,10 @@
       "stats": {
         "speed": 12,
         "jumpForce": 10
-      }
+      },
+      "tags": [
+        "slowInWater"
+      ]
     },
     "triceratops": {
       "name": "Triceratops",
@@ -257,6 +260,9 @@
       "look": {
         "color": "#1d9bf0",
         "opacity": 0.45
+      },
+      "params": {
+        "speedMultiplier": 0.45
       }
     }
   },
@@ -278,6 +284,15 @@
         "duration": 0.1
       },
       "volume": 0.35
+    },
+    "splash": {
+      "synth": {
+        "wave": "sine",
+        "freq": 240,
+        "slideTo": 110,
+        "duration": 0.25
+      },
+      "volume": 0.45
     }
   },
   "scenes": [

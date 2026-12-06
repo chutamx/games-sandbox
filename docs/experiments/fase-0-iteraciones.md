@@ -47,7 +47,7 @@ aparte, con tests.
 |---|---|---|---|---|---|---|---|
 | B1 | "Quiero ver a mi T-Rex Galáctico con su piel de estrellas, en el planeta del océano con la gasolinera espacial" | §2.1, §5.1, §6.1 | SDK + juego nuevo (datos + 20 líneas de código) | ✅ | ✅ | ✅ Playtest: se gana al llegar a la manguera. 1 ajuste visual tras la primera captura (piel muy oscura, agua tapando las plataformas) | **Acabado de superficie** (`finish`: matte/glow/galaxy) → resuelto en el SDK |
 | B2 | "Que pueda cambiar entre el T-Rex, el Velociraptor y el Triceratops, y los otros dos me sigan" | §3, §4.2 | SDK + datos + código (cambio de dino e IA de seguimiento, ~60 líneas) | ✅ | ✅ | ✅ Playtest: Q/E/1/2/3 cambian de dino, los compañeros siguen y saltan, gana cualquier dino. Nota: el GDD asigna **E** a "cambiar de dino" y también a "acción contextual"; hay que resolverlo con Mateo | **Escuadrón jugable** (`party`, `world.setPlayer`) → resuelto en el SDK |
-| B3 | "El agua ralentiza al Velociraptor, pero a los otros no" | §1.2, §3.1 | | | | | |
+| B3 | "El agua ralentiza al Velociraptor, pero a los otros no" | §1.2, §3.1 | **Datos** (etiqueta `slowInWater` + `speedMultiplier` 0.45) + regla de zona (~15 líneas) | ✅ | ✅ | ✅ Playtest: Velociraptor 12 → 5.4 m/s en el agua; T-Rex 8 → 8 y Triceratops 6.5 → 6.4 sin cambio | — (lo cubre el contrato actual) |
 | B4 | "La nave se queda sin gasolina galáctica y hay que recargarla en la gasolinera" | §4.3, §5.1.b | | | | | |
 | B5 | "Un Espinosaurio cree que les robamos la comida; le decimos '¡Solo queremos gasolina galáctica!' y dice '¡Es mentira!'" | §5.1.a | | | | | |
 | B6 | "Que los dinos puedan pegar: mordida, patadas y embestida" | §3.1, §4.2 | | | | | |

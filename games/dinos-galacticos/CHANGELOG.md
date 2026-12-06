@@ -2,6 +2,11 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v3 — El agua frena al Velociraptor
+- Dentro del agua el **Velociraptor** pierde más de la mitad de su velocidad. El T-Rex y el
+  Triceratops cruzan el agua sin problema.
+- Cuando el Velociraptor cae al agua se oye un chapoteo y aparece "💧 ¡el agua lo frena!".
+
 ## v2 — ¡El escuadrón completo!
 - Llegaron el **Velociraptor** (el más rápido, salta más alto) y el **Triceratops** (grande y fuerte).
 - Puedes cambiar de dino cuando quieras: **Q / E** (o **LB / RB** en el control), o **1, 2, 3** para elegir directo.

@@ -16,6 +16,21 @@ export default defineGame(({ blueprint, world, input, events, audio, ui, onUpdat
     });
   }
 
+  // Rule: water slows down the dinos tagged 'slowInWater' (the Velociraptor), by the ocean's speedMultiplier.
+  world.onZone('ocean', {
+    enter(entity, zone) {
+      if (!entity.tags.includes('slowInWater')) return;
+      entity.stats.modify('speed', 'water', zone.params.speedMultiplier ?? 1);
+      audio.play('splash');
+      showActive();
+    },
+    exit(entity) {
+      if (!entity.tags.includes('slowInWater')) return;
+      entity.stats.unmodify('speed', 'water');
+      showActive();
+    },
+  });
+
   function switchTo(member: Entity | undefined) {
     if (!member || member === world.player || !member.alive) return;
     world.setPlayer(member);
@@ -24,7 +39,8 @@ export default defineGame(({ blueprint, world, input, events, audio, ui, onUpdat
   }
 
   function showActive() {
-    ui.set('active', `${world.player.name}  ·  Q / E para cambiar`);
+    const slowed = world.player.stats.hasModifier('speed', 'water');
+    ui.set('active', `${world.player.name}${slowed ? ' 💧 ¡el agua lo frena!' : ''}  ·  Q / E para cambiar`);
   }
 
   // Companions walk to a slot behind the active dino, jump to climb after it, and catch up if lost.

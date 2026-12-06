@@ -54,11 +54,11 @@ float stars(vec3 p, float density, float size) {
 }
 void main() {
   vec3 p = vPos * 1.6 + vec3(0.0, uTime * 0.05, uTime * 0.02);
-  vec3 col = vec3(0.02, 0.01, 0.07);
-  col = mix(col, uNebula, smoothstep(0.38, 0.78, fbm(p * 1.4)));
-  col = mix(col, uNebula2, smoothstep(0.55, 0.92, fbm(p * 2.2 + 7.0)) * 0.85);
-  col += vec3(1.0) * stars(vPos * 14.0, 0.12, 0.13);
-  col += vec3(0.8, 0.9, 1.0) * stars(vPos * 6.0 + 3.0, 0.05, 0.16) * 1.4;
+  vec3 col = uNebula * 0.22;
+  col = mix(col, uNebula * 1.35, smoothstep(0.32, 0.72, fbm(p * 1.4)));
+  col = mix(col, uNebula2, smoothstep(0.5, 0.85, fbm(p * 2.2 + 7.0)) * 0.9);
+  col += vec3(1.0) * stars(vPos * 12.0, 0.2, 0.16) * 1.3;
+  col += vec3(0.85, 0.92, 1.0) * stars(vPos * 5.0 + 3.0, 0.08, 0.2) * 1.8;
   vec3 n = normalize(vNormalW);
   vec3 v = normalize(vViewDir);
   float rim = pow(1.0 - max(dot(n, v), 0.0), 2.4);

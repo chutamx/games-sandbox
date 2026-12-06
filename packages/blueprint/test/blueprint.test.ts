@@ -35,6 +35,20 @@ describe('blueprint v0.1', () => {
     expect(r.errors.some((e) => e.startsWith('scenes[0].placements[6].entity') && e.includes("unknown entity 'rok'"))).toBe(true);
   });
 
+  it('accepts a party of players and validates its members', () => {
+    const bp = clone();
+    bp.entities.raptor2 = structuredClone(bp.entities.velociraptor);
+    expect(validateBlueprint(bp).ok).toBe(false); // two players, no party
+    bp.party = ['velociraptor', 'raptor2'];
+    expect(validateBlueprint(bp).ok).toBe(true);
+    bp.party = ['velociraptor', 'trex'];
+    const r = validateBlueprint(bp);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors.join()).toContain("'trex' must have role 'player'");
+    expect(r.errors.join()).toContain('missing: raptor2');
+  });
+
   it('requires exactly one player', () => {
     const bp = clone();
     bp.entities.trex.role = 'player';

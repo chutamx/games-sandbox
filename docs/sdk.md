@@ -26,7 +26,9 @@ para leer números: `blueprint.tuning.sprintMultiplier`, `blueprint.zones.water.
 ## `world`
 | Miembro | Descripción |
 |---|---|
-| `player` | La entidad con `role: "player"`, ya creada en `playerSpawn`. |
+| `player` | El personaje que controla el jugador **ahora**; la cámara lo sigue. |
+| `party` | Todos los personajes jugables, en el orden de `blueprint.party` (sin escuadrón: `[player]`). |
+| `setPlayer(entity \| kind)` | Pasa el control a otro miembro del escuadrón. Cuando hay más de uno, un anillo brillante marca al activo. Los demás no se mueven solos: su IA (seguir, atacar) la escribe el juego. |
 | `bounds` | `{ minX, maxX, minZ, maxZ }` del suelo. |
 | `spawn(kind, at)` | Crea una entidad declarada en `blueprint.entities`. |
 | `find(kind \| filter?)` | Entidades vivas: `find('egg')`, `find({ role: 'enemy' })`, `find({ tag: 'boss' })`. |
@@ -37,7 +39,7 @@ para leer números: `blueprint.tuning.sprintMultiplier`, `blueprint.zones.water.
 ### `Entity`
 | Miembro | Descripción |
 |---|---|
-| `id`, `kind`, `role`, `tags` | Identidad. `kind` es la clave en `blueprint.entities`. |
+| `id`, `kind`, `name`, `role`, `tags` | Identidad. `kind` es la clave en `blueprint.entities`; `name` es el nombre humano. |
 | `stats` | `get(name)` (con multiplicadores), `getBase`, `set`, `add(name, delta)`, `modify(name, key, mult)`, `unmodify(name, key)`, `hasModifier`. |
 | `data` | Objeto libre para estado del juego (cooldowns, IA…). |
 | `position`, `velocity` | Copias `{ x, y, z }`. `setPosition(p)` teletransporta. |

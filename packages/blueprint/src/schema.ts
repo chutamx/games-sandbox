@@ -191,6 +191,11 @@ export const BlueprintSchema = z
     profile: z.enum(['local', 'realtime']).default('local'),
     capabilities: z.array(Capability).default([]),
     controls: z.record(id, z.array(Binding).min(1)),
+    /**
+     * Squad of playable characters (all with role 'player'). The first one starts as the active
+     * player; the rest spawn next to it. Omit for single-character games.
+     */
+    party: z.array(id).min(1).optional(),
     camera: CameraDef,
     /** Global tunable numbers (gravity, difficulty multipliers, spawn rates…). */
     tuning: z.record(id, z.number()).default({}),
@@ -216,8 +221,16 @@ export const BlueprintSchema = z
 
     const entityIds = Object.keys(bp.entities);
     const players = entityIds.filter((e) => bp.entities[e]?.role === 'player');
-    if (players.length !== 1) {
-      issue(['entities'], `exactly one entity must have role 'player' (found ${players.length}: ${players.join(', ') || 'none'})`);
+    if (bp.party) {
+      bp.party.forEach((member, i) => {
+        if (!bp.entities[member]) issue(['party', i], `unknown entity '${member}' — available: ${entityIds.join(', ')}`);
+        else if (bp.entities[member]?.role !== 'player') issue(['party', i], `'${member}' must have role 'player' to be in the party`);
+      });
+      if (new Set(bp.party).size !== bp.party.length) issue(['party'], 'party members must be unique');
+      const outside = players.filter((p) => !bp.party!.includes(p));
+      if (outside.length) issue(['party'], `every 'player' entity must be in the party; missing: ${outside.join(', ')}`);
+    } else if (players.length !== 1) {
+      issue(['entities'], `exactly one entity must have role 'player' (found ${players.length}: ${players.join(', ') || 'none'}). For a squad, list them in 'party'.`);
     }
 
     const needsPhysics = Object.values(bp.entities).some((e) => e.physics.body !== 'static');
@@ -240,7 +253,7 @@ export const BlueprintSchema = z
       sceneIds.add(scene.id);
       scene.placements.forEach((p, pi) => {
         if (!bp.entities[p.entity]) issue(['scenes', si, 'placements', pi, 'entity'], `unknown entity '${p.entity}' — ${known(entityIds)}`);
-        else if (bp.entities[p.entity]?.role === 'player') issue(['scenes', si, 'placements', pi, 'entity'], 'the player is placed with playerSpawn, not placements');
+        else if (bp.entities[p.entity]?.role === 'player') issue(['scenes', si, 'placements', pi, 'entity'], 'players are placed with playerSpawn (the party spawns around it), not placements');
       });
       scene.scatter.forEach((s, i) => {
         if (!bp.entities[s.entity]) issue(['scenes', si, 'scatter', i, 'entity'], `unknown entity '${s.entity}' — ${known(entityIds)}`);

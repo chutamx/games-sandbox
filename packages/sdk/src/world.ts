@@ -13,6 +13,8 @@ export interface Entity {
   readonly id: number;
   /** The key of this entity in blueprint.entities (e.g. 'velociraptor'). */
   readonly kind: string;
+  /** Human-facing name from the blueprint (falls back to kind). */
+  readonly name: string;
   readonly role: EntityDefinition['role'];
   readonly tags: readonly string[];
   /** Copy of blueprint stats with keyed multipliers (see Stats). */
@@ -57,8 +59,12 @@ export interface EntityFilter {
 }
 
 export interface World {
-  /** The entity with role 'player', spawned at the scene's playerSpawn. */
+  /** The character the human controls right now (the camera follows it). */
   readonly player: Entity;
+  /** Every playable character, in blueprint.party order (just [player] without a party). */
+  readonly party: readonly Entity[];
+  /** Hand control to another party member (entity or kind). Returns the new player. */
+  setPlayer(member: Entity | string): Entity;
   /** Playable area on the ground (x/z). */
   readonly bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   spawn(kind: string, at: PositionLike): Entity;
@@ -110,6 +116,10 @@ class EntityImpl implements Entity {
 
   get role() {
     return this.def.role;
+  }
+
+  get name() {
+    return this.def.name ?? this.kind;
   }
 
   get position(): PositionLike {
@@ -278,6 +288,8 @@ export class GameWorld implements World {
   private materials = new MaterialLibrary();
   readonly bounds: World['bounds'];
   player!: EntityImpl;
+  party: EntityImpl[] = [];
+  private leaderRing: THREE.Mesh;
 
   constructor(
     private R: Rapier,
@@ -293,6 +305,13 @@ export class GameWorld implements World {
     this.bounds = { minX: -gw / 2, maxX: gw / 2, minZ: -gd / 2, maxZ: gd / 2 };
     this.buildEnvironment();
     this.buildContent();
+    this.leaderRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.75, 0.95, 32),
+      new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, depthWrite: false }),
+    );
+    this.leaderRing.rotation.x = -Math.PI / 2;
+    this.leaderRing.visible = this.party.length > 1;
+    this.scene.add(this.leaderRing);
   }
 
   // ---------------------------------------------------------------- construction
@@ -342,9 +361,15 @@ export class GameWorld implements World {
       const def = this.bp.zones[z.zone]!;
       this.addZone(z.zone, def, z.at, z.size);
     }
-    const playerKind = Object.keys(this.bp.entities).find((k) => this.bp.entities[k]!.role === 'player')!;
+    const members = this.bp.party ?? [Object.keys(this.bp.entities).find((k) => this.bp.entities[k]!.role === 'player')!];
     const [px, py, pz] = sd.playerSpawn;
-    this.player = this.spawnInternal(playerKind, { x: px, y: py, z: pz });
+    // Leader at playerSpawn, the rest in a V behind it (+Z is "behind" for the default camera).
+    this.party = members.map((kind, i) => {
+      const row = Math.ceil(i / 2);
+      const side = i === 0 ? 0 : i % 2 === 1 ? -1 : 1;
+      return this.spawnInternal(kind, { x: px + side * 2.2, y: py, z: pz + row * 2.5 });
+    });
+    this.player = this.party[0]!;
 
     for (const p of sd.placements) {
       const [x, y, z] = p.at;
@@ -475,8 +500,16 @@ export class GameWorld implements World {
 
   spawn(kind: string, at: PositionLike): Entity {
     const def = this.bp.entities[kind];
-    if (def?.role === 'player') throw new Error('there is only one player: use world.player');
+    if (def?.role === 'player') throw new Error('players are spawned automatically: use world.player / world.party');
     return this.spawnInternal(kind, at);
+  }
+
+  setPlayer(member: Entity | string): Entity {
+    const target = typeof member === 'string' ? this.party.find((e) => e.kind === member) : this.party.find((e) => e === member);
+    if (!target) throw new Error(`'${typeof member === 'string' ? member : member.kind}' is not in the party (${this.party.map((e) => e.kind).join(', ')})`);
+    if (!target.alive) throw new Error(`'${target.kind}' is not alive`);
+    this.player = target;
+    return target;
   }
 
   find(filter?: string | EntityFilter): Entity[] {
@@ -578,6 +611,11 @@ export class GameWorld implements World {
     this.time += dt;
     this.materials.update(this.time);
     for (const e of this.entities) e.sync(dt, this.time);
+    if (this.leaderRing.visible) {
+      const p = this.player.object.position;
+      this.leaderRing.position.set(p.x, p.y - this.player.halfHeight + 0.06, p.z);
+      (this.leaderRing.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.25 * Math.sin(this.time * 5);
+    }
   }
 
   get entityCount(): number {

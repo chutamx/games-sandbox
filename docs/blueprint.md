@@ -22,7 +22,8 @@ Valida siempre con `npm run validate`. Los errores incluyen la ruta exacta y qu�
 | `controls` | `{ acción: [bindings] }` | Ver bindings en [sdk.md](sdk.md#input). |
 | `camera` | `{ mode, distance, height, fov }` | `mode`: `follow`, `top-down` o `fixed`. |
 | `tuning` | `{ nombre: número }` | Números globales del juego. Reservado: `gravity` (por defecto −20). |
-| `entities` | `{ id: EntityDef }` | Exactamente una con `role: "player"`. |
+| `party` | `[id, …]` (opcional) | Escuadrón de personajes jugables. Todos deben tener `role: "player"`; el primero empieza activo y los demás aparecen en V detrás de `playerSpawn`. |
+| `entities` | `{ id: EntityDef }` | Sin `party`: exactamente una con `role: "player"`. Con `party`: todas las `player` deben estar en él. |
 | `zones` | `{ id: ZoneDef }` | Tipos de zona (agua, lava, hielo…). |
 | `sounds` | `{ id: SoundDef }` | Cada uno necesita `file`, `synth` o ambos. |
 | `scenes` | `SceneDef[]` | v0.1 usa la primera escena. |

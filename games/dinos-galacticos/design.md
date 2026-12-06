@@ -11,11 +11,19 @@ grupo de abusadores espaciales, **los Bullyings**. Lejos de rendirse, viaja en s
 galaxia en galaxia para encontrar aliados, recolectar tesoros y acabar con el reinado de los Bullyings.
 
 ## Personajes y poderes
-- **T-Rex Galáctico (tú):** su piel es un cielo estrellado con nebulosas violetas y azules que se
-  mueven y estrellas que parpadean, con un borde de luz alrededor. Puede caminar y saltar.
+Juegas con un **escuadrón de tres dinos**. Controlas a uno y puedes cambiar a otro en cualquier
+momento; los otros dos te siguen solos. Un anillo de luz bajo sus pies marca a quién controlas.
+
+- **T-Rex Galáctico:** el líder. Su piel es un cielo estrellado con nebulosas violetas y azules que
+  se mueven y estrellas que parpadean, con un borde de luz alrededor. Velocidad media.
+- **Velociraptor:** el más rápido del equipo y el que salta más alto.
+- **Triceratops:** grande y fuerte, el más lento.
 
 ## Reglas de juego
 - Las plataformas de metal flotan sobre el océano. Si te caes al agua, puedes saltar para volver a subir.
+- Los dinos que no controlas te siguen y saltan para subir detrás de ti. Si se quedan muy lejos,
+  te alcanzan de un salto.
+- Al cambiar de dino, la cámara pasa suavemente al nuevo.
 
 ## Niveles y escenas
 1. **Galaxia Acuática — La Gasolinera Espacial:** un planeta océano bajo un cielo violeta. La nave
@@ -24,24 +32,26 @@ galaxia en galaxia para encontrar aliados, recolectar tesoros y acabar con el re
    Alrededor hay plataformas pequeñas para saltar.
 
 ## Victoria y derrota
-- **Ganas** al llegar a la manguera de la gasolinera espacial.
+- **Ganas** cuando cualquiera de los tres dinos llega a la manguera de la gasolinera espacial.
 
 ## Controles
 | Acción | Teclado | Control |
 |---|---|---|
 | Moverse | WASD o flechas | Stick izquierdo |
 | Saltar | Espacio | A |
+| Cambiar al dino anterior / siguiente | Q / E | LB / RB |
+| Elegir T-Rex / Velociraptor / Triceratops | 1 / 2 / 3 | — |
 | Pausa | Esc | Start |
 
 ## Estilo visual y sonido
 - Estilo de juguete con colores vivos y neón sobre un espacio violeta.
-- Un sonido brillante cuando llegas a la gasolinera.
+- Un sonido brillante cuando llegas a la gasolinera y un "zip" al cambiar de dino.
 
 ---
 
 ## Lo que viene (la visión de Mateo)
-- **El escuadrón:** el **Velociraptor** (supervelocidad; el agua lo frena) y el **Triceratops**
-  (fuerza colosal). Puedes cambiar de dino en cualquier momento y los otros dos te ayudan solos.
+- **Poderes del escuadrón:** la supervelocidad del Velociraptor (el agua lo frena), la fuerza
+  colosal del Triceratops, la Superonda de Choque del T-Rex, y que los compañeros también peleen.
 - **Nivel 1 completo:** la nave se queda sin gasolina galáctica; los Espinosaurios creen que les
   robamos la comida ("¡Solo queremos gasolina galáctica!" / "¡Es mentira!"), atacan en oleadas,
   arrastran al Velociraptor al fondo del agua, y el Triceratops se enoja, despierta su poder y lanza

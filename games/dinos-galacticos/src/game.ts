@@ -2,22 +2,71 @@
  * Dinos Galácticos — game behaviour. Story and creative direction: Mateo.
  * Every number comes from blueprint.json; this file only decides WHAT happens.
  */
-import { defineGame } from '@games-sandbox/sdk';
+import { defineGame, type Entity } from '@games-sandbox/sdk';
 
-export default defineGame(({ world, input, events, audio, ui, onUpdate }) => {
-  const hero = world.player;
+export default defineGame(({ blueprint, world, input, events, audio, ui, onUpdate }) => {
+  const tuning = blueprint.tuning;
+  const squad = world.party;
 
-  // Goal: reach the gas pump of the space station.
-  world.onTouch('trexGalactico', 'pump', () => {
-    audio.play('arrive');
-    events.emit('reachedStation');
-  });
+  // Goal: any dino of the squad reaches the gas pump.
+  for (const member of squad) {
+    world.onTouch(member.kind, 'pump', () => {
+      audio.play('arrive');
+      events.emit('reachedStation');
+    });
+  }
+
+  function switchTo(member: Entity | undefined) {
+    if (!member || member === world.player || !member.alive) return;
+    world.setPlayer(member);
+    audio.play('switch');
+    showActive();
+  }
+
+  function showActive() {
+    ui.set('active', `${world.player.name}  ·  Q / E para cambiar`);
+  }
+
+  // Companions walk to a slot behind the active dino, jump to climb after it, and catch up if lost.
+  function follow(companion: Entity, slot: number) {
+    const leader = world.player;
+    const back = leader.directionTo(companion);
+    const target = {
+      x: leader.position.x + back.x * (tuning.followDistance ?? 3) + (slot === 0 ? -1 : 1) * 1.2,
+      y: leader.position.y,
+      z: leader.position.z + back.z * (tuning.followDistance ?? 3),
+    };
+    const distance = companion.distanceTo(leader);
+    if (distance > (tuning.followCatchUpDistance ?? 22)) {
+      companion.setPosition({ x: target.x, y: leader.position.y + 1, z: target.z });
+      return;
+    }
+    if (distance <= (tuning.followDistance ?? 3)) {
+      companion.move(0, 0, 0);
+      return;
+    }
+    const dir = companion.directionTo(target);
+    companion.move(dir.x, dir.z, companion.stats.get('speed'));
+    if (leader.position.y - companion.position.y > (tuning.followJumpHeight ?? 0.6)) {
+      companion.jump(companion.stats.get('jumpForce'));
+    }
+  }
 
   onUpdate(() => {
+    if (input.pressed('switchNext')) switchTo(squad[(squad.indexOf(world.player) + 1) % squad.length]);
+    if (input.pressed('switchPrev')) switchTo(squad[(squad.indexOf(world.player) + squad.length - 1) % squad.length]);
+    if (input.pressed('pickTrex')) switchTo(squad[0]);
+    if (input.pressed('pickRaptor')) switchTo(squad[1]);
+    if (input.pressed('pickTriceratops')) switchTo(squad[2]);
+
+    const hero = world.player;
     const dir = input.direction('move');
     hero.move(dir.x, dir.z, hero.stats.get('speed'));
     if (input.pressed('jump')) hero.jump(hero.stats.get('jumpForce'));
+
+    squad.filter((m) => m !== hero).forEach((companion, slot) => follow(companion, slot));
   });
 
   ui.set('goal', '⛽ Llega a la gasolinera espacial');
+  showActive();
 });

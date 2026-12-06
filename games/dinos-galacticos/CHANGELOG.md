@@ -2,6 +2,13 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v2 — ¡El escuadrón completo!
+- Llegaron el **Velociraptor** (el más rápido, salta más alto) y el **Triceratops** (grande y fuerte).
+- Puedes cambiar de dino cuando quieras: **Q / E** (o **LB / RB** en el control), o **1, 2, 3** para elegir directo.
+- Los otros dos te siguen solos, saltan para subir detrás de ti y, si se quedan muy atrás, te alcanzan de un salto.
+- Un anillo de luz bajo los pies marca a qué dino controlas.
+- Cualquiera de los tres puede llegar a la gasolinera para ganar.
+
 ## v1 — El T-Rex Galáctico llega a la Galaxia Acuática
 - Ya existe el **T-Rex Galáctico**: su piel es un cielo de estrellas que parpadean, con nebulosas
   violetas y azules que se mueven, y un borde de luz.

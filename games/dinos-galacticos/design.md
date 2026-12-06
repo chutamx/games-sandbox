@@ -1,0 +1,55 @@
+# Dinos Galácticos: La Venganza del Multiverso
+
+> **Documento de Diseño.** Historia y dirección creativa: **Mateo**.
+> Este documento describe el juego tal como se puede jugar hoy. Al final está todo lo que viene
+> después, tal como Mateo lo imaginó.
+
+## Premisa
+En un rincón lejano del cosmos nace una nueva especie de dinosaurio: el **T-Rex Galáctico**, cuyo
+cuerpo brilla con colores de nebulosa y estrellas vivas. Por ser diferente, fue molestado por un
+grupo de abusadores espaciales, **los Bullyings**. Lejos de rendirse, viaja en su nave espacial de
+galaxia en galaxia para encontrar aliados, recolectar tesoros y acabar con el reinado de los Bullyings.
+
+## Personajes y poderes
+- **T-Rex Galáctico (tú):** su piel es un cielo estrellado con nebulosas violetas y azules que se
+  mueven y estrellas que parpadean, con un borde de luz alrededor. Puede caminar y saltar.
+
+## Reglas de juego
+- Las plataformas de metal flotan sobre el océano. Si te caes al agua, puedes saltar para volver a subir.
+
+## Niveles y escenas
+1. **Galaxia Acuática — La Gasolinera Espacial:** un planeta océano bajo un cielo violeta. La nave
+   aterrizó en un muelle de metal. Una pasarela lleva a la gasolinera espacial, llena de barriles de
+   combustible neón verde, una manguera de gasolina rosa brillante y cajas de comida (peces).
+   Alrededor hay plataformas pequeñas para saltar.
+
+## Victoria y derrota
+- **Ganas** al llegar a la manguera de la gasolinera espacial.
+
+## Controles
+| Acción | Teclado | Control |
+|---|---|---|
+| Moverse | WASD o flechas | Stick izquierdo |
+| Saltar | Espacio | A |
+| Pausa | Esc | Start |
+
+## Estilo visual y sonido
+- Estilo de juguete con colores vivos y neón sobre un espacio violeta.
+- Un sonido brillante cuando llegas a la gasolinera.
+
+---
+
+## Lo que viene (la visión de Mateo)
+- **El escuadrón:** el **Velociraptor** (supervelocidad; el agua lo frena) y el **Triceratops**
+  (fuerza colosal). Puedes cambiar de dino en cualquier momento y los otros dos te ayudan solos.
+- **Nivel 1 completo:** la nave se queda sin gasolina galáctica; los Espinosaurios creen que les
+  robamos la comida ("¡Solo queremos gasolina galáctica!" / "¡Es mentira!"), atacan en oleadas,
+  arrastran al Velociraptor al fondo del agua, y el Triceratops se enoja, despierta su poder y lanza
+  una onda de choque que abre el agua. Con la gasolina al 100 % la nave despega.
+- **Nivel 2 — Envidia Cósmica:** T-Rex rivales envidiosos de la piel galáctica, duelo de superondas
+  y la jugada de 3 pasos: el Velociraptor los encierra corriendo en círculo, el Triceratops levanta
+  su nave y los aplasta, y el T-Rex vigila que nadie escape.
+- **Nivel 3 — La Cueva de los Bullyings:** Máximo Poder, más rápido que la luz, "¡Se acabó jugar
+  con el 3 % de poder! ¡Ahora vamos al 100 %!", la onda que destruye 30 galaxias, el combate del
+  milisegundo y el golpe final del T-Rex, el último en pie.
+- **Final:** créditos dedicados a Mateo, creador de la historia y director creativo.

@@ -1,0 +1,107 @@
+{
+  "$schema": "../../packages/blueprint/blueprint.schema.json",
+  "blueprintVersion": "0.1",
+  "game": { "slug": "dinos-galacticos", "title": "Dinos Galácticos", "locale": "es" },
+  "profile": "local",
+  "capabilities": ["physics3d", "audio", "gamepad"],
+  "controls": {
+    "move": ["WASD", "Arrows", "LeftStick"],
+    "jump": ["Space", "PadA"]
+  },
+  "camera": { "mode": "follow", "distance": 13, "height": 8, "fov": 55 },
+  "tuning": { "gravity": -24 },
+  "entities": {
+    "trexGalactico": {
+      "name": "T-Rex Galáctico",
+      "role": "player",
+      "shape": { "primitive": "capsule", "size": [1.4, 2.6, 1.4], "color": "#7b3cff", "finish": "galaxy" },
+      "physics": { "body": "dynamic" },
+      "stats": { "speed": 8, "jumpForce": 9 }
+    },
+    "dock": {
+      "name": "Muelle",
+      "role": "prop",
+      "shape": { "primitive": "box", "size": [18, 1, 12], "color": "#8fa3b8" },
+      "physics": { "body": "static" }
+    },
+    "walkway": {
+      "name": "Pasarela",
+      "role": "prop",
+      "shape": { "primitive": "box", "size": [4, 1, 12], "color": "#7d8fa3" },
+      "physics": { "body": "static" }
+    },
+    "stationDeck": {
+      "name": "Plataforma de la gasolinera",
+      "role": "prop",
+      "shape": { "primitive": "box", "size": [16, 1, 12], "color": "#8fa3b8" },
+      "physics": { "body": "static" }
+    },
+    "floatingPlatform": {
+      "name": "Plataforma flotante",
+      "role": "prop",
+      "shape": { "primitive": "box", "size": [5, 1, 5], "color": "#6f8196" },
+      "physics": { "body": "static" }
+    },
+    "ship": {
+      "name": "Nave Galáctica",
+      "role": "prop",
+      "shape": { "primitive": "box", "size": [5, 2.4, 9], "color": "#dfe6ff" },
+      "physics": { "body": "static" }
+    },
+    "pump": {
+      "name": "Manguera de gasolina galáctica",
+      "role": "prop",
+      "shape": { "primitive": "box", "size": [1.2, 2.6, 1.2], "color": "#ff3df0", "finish": "glow" },
+      "physics": { "body": "static" }
+    },
+    "fuelBarrel": {
+      "name": "Barril de combustible",
+      "role": "prop",
+      "shape": { "primitive": "cylinder", "size": [0.9, 1.4, 0.9], "color": "#39ff88", "finish": "glow" },
+      "physics": { "body": "static" }
+    },
+    "fishCrate": {
+      "name": "Caja de peces",
+      "role": "prop",
+      "shape": { "primitive": "box", "size": [2, 1.2, 1.4], "color": "#ffb347" },
+      "physics": { "body": "static" }
+    }
+  },
+  "zones": {
+    "ocean": { "name": "Océano", "look": { "color": "#1d9bf0", "opacity": 0.45 } }
+  },
+  "sounds": {
+    "arrive": { "synth": { "wave": "sine", "freq": 520, "slideTo": 1040, "duration": 0.45 }, "volume": 0.5 }
+  },
+  "scenes": [
+    {
+      "id": "aquaticGalaxy",
+      "name": "Galaxia Acuática — La Gasolinera Espacial",
+      "ground": { "size": [60, 60], "color": "#0a2a4a" },
+      "sky": { "color": "#1a0f45", "fog": { "near": 40, "far": 110 } },
+      "playerSpawn": [3, 2.6, 19],
+      "zones": [{ "zone": "ocean", "at": [0, 0.4, 0], "size": [60, 0.8, 60] }],
+      "placements": [
+        { "entity": "dock", "at": [0, 0.5, 16] },
+        { "entity": "walkway", "at": [0, 0.5, 4] },
+        { "entity": "stationDeck", "at": [0, 0.5, -8] },
+        { "entity": "floatingPlatform", "at": [12, 0.5, 4] },
+        { "entity": "floatingPlatform", "at": [-13, 0.5, -1], "scale": 1.2 },
+        { "entity": "floatingPlatform", "at": [13, 0.5, -15] },
+        { "entity": "ship", "at": [-5, 2.2, 16] },
+        { "entity": "pump", "at": [0, 2.3, -9] },
+        { "entity": "fuelBarrel", "at": [-5, 1.7, -11] },
+        { "entity": "fuelBarrel", "at": [-6.2, 1.7, -11.3] },
+        { "entity": "fuelBarrel", "at": [-5.6, 1.7, -12.4] },
+        { "entity": "fuelBarrel", "at": [5.2, 1.7, -12.6] },
+        { "entity": "fishCrate", "at": [5.5, 1.6, -5], "rotationY": 0.3 },
+        { "entity": "fishCrate", "at": [6, 1.6, -9.5], "rotationY": -0.2 }
+      ]
+    }
+  ],
+  "goals": {
+    "win": [
+      { "type": "event", "event": "reachedStation", "description": "¡Llegaste a la gasolinera espacial!" }
+    ]
+  }
+}

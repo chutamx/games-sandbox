@@ -45,7 +45,7 @@ aparte, con tests.
 ### Iteraciones (vertical slice del Nivel 1 — Galaxia Acuática)
 | # | Petición (voz de Mateo) | Fuente GDD | Tipo | Check verde 1er intento | design.md | Resultado | Hueco del SDK |
 |---|---|---|---|---|---|---|---|
-| B1 | "Quiero ver a mi T-Rex Galáctico con su piel de estrellas, en el planeta del océano con la gasolinera espacial" | §2.1, §5.1, §6.1 | | | | | |
+| B1 | "Quiero ver a mi T-Rex Galáctico con su piel de estrellas, en el planeta del océano con la gasolinera espacial" | §2.1, §5.1, §6.1 | SDK + juego nuevo (datos + 20 líneas de código) | ✅ | ✅ | ✅ Playtest: se gana al llegar a la manguera. 1 ajuste visual tras la primera captura (piel muy oscura, agua tapando las plataformas) | **Acabado de superficie** (`finish`: matte/glow/galaxy) → resuelto en el SDK |
 | B2 | "Que pueda cambiar entre el T-Rex, el Velociraptor y el Triceratops, y los otros dos me sigan" | §3, §4.2 | | | | | |
 | B3 | "El agua ralentiza al Velociraptor, pero a los otros no" | §1.2, §3.1 | | | | | |
 | B4 | "La nave se queda sin gasolina galáctica y hay que recargarla en la gasolinera" | §4.3, §5.1.b | | | | | |

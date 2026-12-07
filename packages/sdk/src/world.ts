@@ -48,6 +48,10 @@ export interface Entity {
   playAnimation(name: StandardAnimation, loop?: boolean): number;
   /** Hold an animation until cleared with null (e.g. 'swim' while in water, 'ko' when defeated). */
   setPose(name: StandardAnimation | null): void;
+  /** Turn (smoothly) to face another entity or a point, without moving. */
+  lookAt(target: Entity | PositionLike): void;
+  /** Hide or show the entity's body. A hidden entity still collides; destroy() it to remove it. */
+  visible: boolean;
   destroy(): void;
 }
 
@@ -220,6 +224,19 @@ class EntityImpl implements Entity {
 
   setFacing(angle: number): void {
     this.facing = this.targetFacing = angle;
+  }
+
+  lookAt(target: Entity | PositionLike): void {
+    const d = this.directionTo(target);
+    if (d.x !== 0 || d.z !== 0) this.targetFacing = Math.atan2(d.x, d.z);
+  }
+
+  get visible(): boolean {
+    return this.object.visible;
+  }
+
+  set visible(v: boolean) {
+    this.object.visible = v;
   }
 
   destroy(): void {

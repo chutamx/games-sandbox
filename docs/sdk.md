@@ -52,6 +52,8 @@ para leer números: `blueprint.tuning.sprintMultiplier`, `blueprint.zones.water.
 | `flash(seconds)` | Parpadeo (por ejemplo, invencibilidad tras un golpe). |
 | `playAnimation(name, loop?)` | Reproduce una animación con nombre estándar (`attack_light`, `special`, `hit`, `celebrate`…). Las de un solo golpe vuelven solas a la locomoción. Devuelve `false` si el modelo no la tiene. |
 | `setPose(name \| null)` | Fija una animación en bucle encima de la locomoción (por ejemplo, `swim` mientras está en el agua, `ko` al perder). `null` la quita. |
+| `lookAt(e \| p)` | Gira (suave) para mirar a otra entidad o a un punto, sin moverse. |
+| `visible` | Oculta o muestra el cuerpo (sigue chocando; para quitarlo usa `destroy()`). |
 | `destroy()` | Elimina la entidad (se aplica al final del paso de física). |
 | `alive` | `false` después de `destroy()`. |
 

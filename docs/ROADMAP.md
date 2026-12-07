@@ -13,7 +13,7 @@
 | 2 | Control Plane MVP | ¿Se puede jugar, versionar y compartir un juego por URL? | ⬜ |
 | 3 | Local CLI Bridge + Evolucionar | ¿Se puede iterar un juego desde la web usando la suscripción local? | ⬜ |
 | 4 | Multiusuario + BYOK | ¿Puede otra persona sin terminal crear su juego con su propia key? | ⬜ |
-| 5 | Datos por juego + experiencia consola | ¿Juegos con persistencia rica y catálogo jugable desde la TV? | ⬜ |
+| 5 | Datos por juego, assets con IA + consola | ¿Personajes únicos generados para cada juego, persistencia rica y catálogo jugable desde la TV? | ⬜ |
 | 6 | Perfil B: multijugador realtime | ¿Varios jugadores en la misma sala, aislada por juego? | ⬜ |
 | 7 | Exportación a Godot 4 | ¿Un juego exitoso puede salir de la web sin reescribirse desde cero? | ⬜ |
 
@@ -37,6 +37,9 @@ en lenguaje natural, la mayoría como cambios de datos.
 - ✅ Pipeline de verificación `npm run check`: validar blueprints → lint de APIs prohibidas → typecheck → tests → build.
 - ✅ Smoke test en navegador headless (`npm run smoke`) con ganchos de depuración (`window.__gs.inspect/teleport/eventCount`).
 - ✅ `CLAUDE.md` = System Context de la Capa 2.
+- 🟡 **Pista de arte en paralelo (A1–A6)**: animaciones de personajes, cielo espacial, océano vivo,
+  escenografía densa, brillo y atmósfera, y modelos 3D reales (CC0). Se intercala con las
+  iteraciones de mecánicas: la forma de colisión y el modelo visual están separados, así que avanzan sin pisarse.
 - 🟡 **Experimento de 10 iteraciones automatizado** a partir del GDD real de Mateo (*Dinos Galácticos*),
   con 2 hitos de validación humana, registrado en
   [`docs/experiments/fase-0-iteraciones.md`](experiments/fase-0-iteraciones.md).
@@ -144,9 +147,18 @@ punta, sin terminal, en 5 iteraciones seguidas.
 
 ---
 
-## Fase 5 — Datos por juego + experiencia consola ⬜
+## Fase 5 — Datos por juego, assets con IA + experiencia consola ⬜
 
 **Entregables**
+- ⭐ **Estudio de assets con IA (función central del sandbox):** el creador describe un personaje,
+  objeto o escenario ("un T-Rex con constelaciones en la piel") o sube un dibujo, y la plataforma
+  genera el modelo 3D, lo **riggea y anima** con los nombres estándar del SDK (`idle`, `run`,
+  `jump`, `attack_light`, `attack_heavy`, `special`, `swim`, `hit`, `ko`), lo optimiza y lo deja
+  en una galería para aprobar o pedir variaciones. `AssetProviderAdapter` con proveedores
+  intercambiables (Meshy, Tripo, Rodin…) y BYOK, igual que los modelos de texto. Los assets quedan
+  versionados por juego. Se prototipa antes en local con `gs asset generate` (Fase 1).
+- Importador de assets: FBX/OBJ/glTF → `.glb` optimizado (Draco/Meshopt), con créditos y licencia
+  registrados por archivo (`CREDITS.md`).
 - `schema.json` declarativo por juego (colecciones tipadas: inventario, partidas, objetos del mundo)
   → `storage.db` en el SDK. Aislamiento por schema de Postgres `game_<uuid>` o LibSQL por juego, con credenciales acotadas.
 - **Migraciones** generadas al cambiar el esquema; namespace separado para borradores, de modo que una

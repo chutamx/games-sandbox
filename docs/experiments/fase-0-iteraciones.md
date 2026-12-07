@@ -56,5 +56,22 @@ aparte, con tests.
 | B9 | "El Triceratops se enoja, despierta su poder y lanza la onda de choque que abre el agua" | §5.1.d | | | | | |
 | B10 | "Cuando la gasolina llega al 100 % despegamos hacia la Galaxia 2: ¡ganamos el nivel!" | §5.1.e | | | | | |
 
+---
+
+## C. Pista de arte y vida (en paralelo a la B)
+
+Pedido del creador: *"quiero realmente personajes 3D con animaciones chulas… la escenografía está
+demasiado plana… le falta densidad, texturas, VIDA"*. Corresponde a la "Etapa Producción" del GDD (§6.1, §7.4).
+Los modelos libres (CC0) van primero; los modelos generados con IA llegan en la Fase 5 como función central.
+
+| # | Objetivo | Fuente GDD | Estado | Notas / huecos |
+|---|---|---|---|---|
+| A1 | Personajes con animaciones (quieto, correr, saltar, atacar, golpe, nadar) que cambian solas | §7.4 | | |
+| A2 | Cielo espacial: estrellas, nebulosas, planetas con anillos | §5.1, §6.1 | | |
+| A3 | Océano vivo: olas, espuma, reflejos | §5.1 | | |
+| A4 | Escenografía densa: metal con textura, antenas, neón, contenedores, peces | §5.1 | | |
+| A5 | Brillo (bloom) y atmósfera | §6.1 | | |
+| A6 | Modelos 3D reales de los dinos (CC0) con piel galáctica en el T-Rex | §6.1, §7.4 | | |
+
 ## Conclusiones
 _(llenar al terminar: huecos priorizados para el SDK v0.2, fricciones del flujo, cambios al CLAUDE.md)_

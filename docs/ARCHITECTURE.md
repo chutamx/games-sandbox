@@ -126,6 +126,9 @@ leaderboard_entries(id, game_id, version_id, user_id, name, score, created_at)
      limpia de aprovecharlas.
   2. **BYOK** (Fase 4): API key propia de Anthropic o Google AI Studio, cifrada en reposo.
   3. **Créditos de plataforma** (opcional): keys del dueño de la plataforma con presupuesto por usuario.
+- **Assets 3D** (`AssetProviderAdapter`, Fase 5): generación de modelos con IA desde texto o dibujo,
+  con rig y animaciones automáticas normalizadas a los nombres estándar del SDK. Los modelos libres
+  (CC0 / CC-BY) entran por el mismo importador, y sus créditos y licencias quedan registrados.
 
 ## 8. Decisiones de arquitectura (ADR)
 

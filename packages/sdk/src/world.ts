@@ -6,7 +6,7 @@ import type { Blueprint, EntityDefinition, SceneDefinition, ZoneDefinition } fro
 import { Stats } from './stats.ts';
 import { createRng } from './rng.ts';
 import { MaterialLibrary, METAL_TILE_METERS } from './materials.ts';
-import { buildJumpingFish, buildLights, buildMotes, buildSky, buildWater, directionFrom, type Area, type Living } from './environment.ts';
+import { buildJumpingFish, buildLights, buildMotes, buildSky, buildWater, directionFrom, type Area, type Living, type Water } from './environment.ts';
 import { ClipAnimator, ProceduralAnimator, locomotionState, type Animator, type StandardAnimation } from './animation.ts';
 import type { PositionLike } from './fx.ts';
 
@@ -89,6 +89,11 @@ export interface World {
   onTouch(kindA: string, kindB: string, handler: (a: Entity, b: Entity) => void): void;
   /** Random point on the ground inside bounds (y = 0). */
   randomPoint(margin?: number): PositionLike;
+  /**
+   * Push the water apart around a point for a while: a calm bowl of `radius` meters with a wall of
+   * foam around it (water zones with `look.style: 'water'`). It opens quickly and closes by itself.
+   */
+  partWater(at: PositionLike, radius: number, seconds: number): void;
 }
 
 const CHARACTER_ROLES = new Set(['player', 'enemy', 'npc']);
@@ -407,6 +412,7 @@ export class GameWorld implements World {
   private loader = new GLTFLoader();
   private materials = new MaterialLibrary();
   private living: Living[] = [];
+  private waters: Water[] = [];
   private sunDir = new THREE.Vector3(0, 1, 0);
   readonly bounds: World['bounds'];
   player!: EntityImpl;
@@ -539,7 +545,9 @@ export class GameWorld implements World {
       // What the water mirrors at grazing angles: the horizon, tinted by the first nebula color in space.
       const reflect = new THREE.Color(sky.horizon ?? sky.color);
       if (sky.style === 'space' && sky.nebula) reflect.lerp(new THREE.Color(sky.nebula.colors[0]), 0.3);
-      this.living.push(buildWater(this.scene, def, at, size, reflect, this.sunDir, new THREE.Color(this.sceneDef.light.sun)));
+      const water = buildWater(this.scene, def, at, size, reflect, this.sunDir, new THREE.Color(this.sceneDef.light.sun));
+      this.waters.push(water);
+      this.living.push(water);
     } else {
       const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(w, h, d),
@@ -700,6 +708,10 @@ export class GameWorld implements World {
   }
 
   // ---------------------------------------------------------------- runtime internals
+
+  partWater(at: PositionLike, radius: number, seconds: number): void {
+    for (const w of this.waters) w.part(at.x, at.z, Math.max(0.5, radius), this.time, this.time + Math.max(0, seconds));
+  }
 
   isGrounded(e: EntityImpl): boolean {
     const t = e.body.translation();

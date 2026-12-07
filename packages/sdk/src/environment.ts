@@ -11,6 +11,24 @@ export interface Living {
   update(time: number, cameraPosition: THREE.Vector3): void;
 }
 
+/** A body of water that can be pushed apart at a point for a while (`world.partWater`). */
+export interface Water extends Living {
+  part(x: number, z: number, radius: number, from: number, until: number): void;
+}
+
+/** Seconds the water takes to open, and to close again at the end. */
+export const PART_OPEN_SECONDS = 0.35;
+export const PART_CLOSE_SECONDS = 0.8;
+
+/** How open the parted water is (0 closed .. 1 fully open) at `time`, for an opening from `from` to `until`. */
+export function partStrength(time: number, from: number, until: number): number {
+  if (time < from || time >= until) return 0;
+  const ease = (k: number) => k * k * (3 - 2 * k);
+  const open = ease(Math.min(1, (time - from) / PART_OPEN_SECONDS));
+  const close = ease(Math.min(1, (until - time) / PART_CLOSE_SECONDS));
+  return Math.min(open, close);
+}
+
 const SKY_RADIUS = 420;
 
 /** Unit vector toward a direction given as compass angle around Y (0 = -Z) and height above the horizon. */
@@ -373,8 +391,11 @@ uniform float uTime;
 uniform float uHeight;
 uniform float uSpeed;
 uniform float uDisplace;
+uniform vec4 uPart; // x, z, radius, strength: a crater pushed into the water
 varying vec3 vWorld;
 varying float vCrest;
+varying float vRim;
+varying float vHollow;
 
 // Sum of directional waves; returns height, writes the slope.
 float waves(vec2 p, float t, out vec2 slope) {
@@ -398,8 +419,17 @@ void main() {
   vec4 world = modelMatrix * vec4(position, 1.0);
   vec2 slope;
   float h = waves(world.xz, uTime * uSpeed, slope);
+  // Parted water: a calm bowl inside the radius and a raised wall of water around it.
+  float r = max(uPart.z, 0.001);
+  float dist = length(world.xz - uPart.xy);
+  float part = uPart.w * uDisplace;
+  float hollow = (1.0 - smoothstep(r * 0.55, r, dist)) * part;
+  float rim = exp(-pow((dist - r) / (0.15 * r + 0.4), 2.0)) * part;
+  h *= 1.0 - hollow;
   vCrest = h;
-  world.y += h * uHeight * uDisplace;
+  vRim = rim;
+  vHollow = hollow;
+  world.y += h * uHeight * uDisplace + rim * (0.6 + 0.12 * r) - hollow * (1.2 + 0.25 * r);
   vWorld = world.xyz;
   vec4 mvPosition = viewMatrix * world;
   gl_Position = projectionMatrix * mvPosition;
@@ -422,6 +452,8 @@ uniform vec3 uSunColor;
 uniform sampler2D uRipples;
 varying vec3 vWorld;
 varying float vCrest;
+varying float vRim;
+varying float vHollow;
 
 vec3 waterNormal(vec2 p, float t) {
   // Small ripples on top of the big swell: two layers of a baked ripple map scrolling apart.
@@ -446,6 +478,8 @@ void main() {
   col += uSunColor * (spec * 2.2 + glint * 1.5);
   float foam = smoothstep(0.72, 0.98, vCrest * 0.55 + detail.b * 0.75) * step(0.001, uHeight);
   foam *= 0.6 + 0.4 * sparkle;
+  foam = max(foam, smoothstep(0.25, 0.9, vRim) * (0.55 + 0.45 * detail.b));
+  col = mix(col, uDeep * 0.7, vHollow * 0.6);
   col = mix(col, uFoam, foam * 0.7);
   float alpha = mix(uOpacity, 1.0, clamp(fres + foam * 0.6, 0.0, 1.0));
   gl_FragColor = vec4(col, alpha);
@@ -498,7 +532,7 @@ export function buildWater(
   skyColor: THREE.Color,
   sunDir: THREE.Vector3,
   sunColor: THREE.Color,
-): Living {
+): Water {
   const look = def.look;
   const shallow = new THREE.Color(look.color);
   const deep = look.deepColor ? new THREE.Color(look.deepColor) : shallow.clone().multiplyScalar(0.3);
@@ -517,6 +551,7 @@ export function buildWater(
       uSunDir: { value: sunDir.clone() },
       uSunColor: { value: sunColor },
       uRipples: { value: null },
+      uPart: { value: new THREE.Vector4(0, 0, 1, 0) },
     },
   ]);
   const makeMat = (displace: number, minOpacity: number) => {
@@ -567,9 +602,17 @@ export function buildWater(
     scene.add(skirt);
   }
 
+  const opening = { x: 0, z: 0, radius: 1, from: 0, until: 0 };
   return {
     update(time) {
-      for (const m of mats) m.uniforms.uTime!.value = time;
+      const strength = partStrength(time, opening.from, opening.until);
+      for (const m of mats) {
+        m.uniforms.uTime!.value = time;
+        (m.uniforms.uPart!.value as THREE.Vector4).set(opening.x, opening.z, opening.radius, strength);
+      }
+    },
+    part(x, z, radius, from, until) {
+      Object.assign(opening, { x, z, radius, from, until });
     },
   };
 }

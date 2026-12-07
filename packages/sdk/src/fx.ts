@@ -11,6 +11,22 @@ export interface Fx {
   burst(at: PositionLike, color?: string, count?: number): void;
   /** Shake the camera. */
   shake(intensity?: number, seconds?: number): void;
+  /** Glowing ring flat on the ground that grows from the point out to `radius` meters and fades. */
+  ring(at: PositionLike, color?: string, radius?: number, seconds?: number): void;
+}
+
+interface Ring {
+  mesh: THREE.Mesh;
+  radius: number;
+  age: number;
+  life: number;
+}
+
+/** Ring scale (meters) and opacity at `age` for a ring of `radius` living `life` seconds. */
+export function ringAt(age: number, life: number, radius: number): { scale: number; opacity: number } {
+  const k = Math.min(1, Math.max(0, age / life));
+  const grow = 1 - (1 - k) * (1 - k) * (1 - k);
+  return { scale: Math.max(0.01, radius * grow), opacity: 1 - k * k };
 }
 
 interface Burst {
@@ -22,6 +38,8 @@ interface Burst {
 
 export class FxSystem implements Fx {
   private bursts: Burst[] = [];
+  private rings: Ring[] = [];
+  private ringGeometry: THREE.RingGeometry | null = null;
   private shakeTime = 0;
   private shakeDuration = 0;
   private shakeIntensity = 0;
@@ -45,6 +63,35 @@ export class FxSystem implements Fx {
     const points = new THREE.Points(geo, mat);
     this.scene.add(points);
     this.bursts.push({ points, velocities, age: 0, life: 0.8 });
+  }
+
+  ring(at: PositionLike, color = '#ffffff', radius = 4, seconds = 0.6): void {
+    this.ringGeometry ??= new THREE.RingGeometry(0.82, 1, 64).rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const mesh = new THREE.Mesh(this.ringGeometry, mat);
+    mesh.position.set(at.x, at.y, at.z);
+    mesh.renderOrder = 2;
+    this.scene.add(mesh);
+    this.rings.push({ mesh, radius, age: 0, life: Math.max(0.05, seconds) });
+    this.updateRing(this.rings[this.rings.length - 1]!);
+  }
+
+  /** Rings alive right now (for tests and the debug inspector). */
+  get activeRings(): number {
+    return this.rings.length;
+  }
+
+  private updateRing(r: Ring): void {
+    const { scale, opacity } = ringAt(r.age, r.life, r.radius);
+    r.mesh.scale.setScalar(scale);
+    (r.mesh.material as THREE.MeshBasicMaterial).opacity = opacity;
   }
 
   shake(intensity = 0.4, seconds = 0.3): void {
@@ -73,6 +120,17 @@ export class FxSystem implements Fx {
       return false;
     });
 
+    this.rings = this.rings.filter((r) => {
+      r.age += dt;
+      if (r.age < r.life) {
+        this.updateRing(r);
+        return true;
+      }
+      this.scene.remove(r.mesh);
+      (r.mesh.material as THREE.Material).dispose();
+      return false;
+    });
+
     if (this.shakeTime > 0) {
       this.shakeTime -= dt;
       const k = this.shakeIntensity * Math.max(0, this.shakeTime / this.shakeDuration);
@@ -88,5 +146,12 @@ export class FxSystem implements Fx {
       b.points.geometry.dispose();
     }
     this.bursts = [];
+    for (const r of this.rings) {
+      this.scene.remove(r.mesh);
+      (r.mesh.material as THREE.Material).dispose();
+    }
+    this.rings = [];
+    this.ringGeometry?.dispose();
+    this.ringGeometry = null;
   }
 }

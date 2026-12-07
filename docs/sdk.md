@@ -35,6 +35,7 @@ para leer números: `blueprint.tuning.sprintMultiplier`, `blueprint.zones.water.
 | `onZone(zoneId, { enter?, exit? })` | `enter(entity, zone)` / `exit(entity, zone)`; `zone.params` trae los números del blueprint. |
 | `onTouch(kindA, kindB, fn)` | `fn(a, b)` **una vez** cuando una entidad de `kindA` empieza a tocar una de `kindB` (en ese orden). |
 | `randomPoint(margin?)` | Punto aleatorio sobre el suelo `{ x, y: 0, z }`. |
+| `partWater(at, radius, seconds)` | Abre el agua alrededor de un punto: un hueco tranquilo de `radius` metros con una pared de espuma alrededor. Se abre rápido (0.35 s) y se cierra sola al final (0.8 s). Afecta a las zonas con `look.style: 'water'`. |
 
 ### `Entity`
 | Miembro | Descripción |
@@ -99,6 +100,7 @@ las metas `type: "event"` del blueprint se cumplen cuando `count(event) >= count
 
 ## `fx`
 `burst(at, color?, count?)` lanza partículas. `shake(intensity?, seconds?)` sacude la cámara.
+`ring(at, color?, radius?, seconds?)` dibuja un anillo de luz plano que crece desde el punto hasta `radius` metros (4 por omisión) y se desvanece en `seconds` (0.6); útil para ondas de choque y aterrizajes.
 
 ## `ui`
 `set(key, text | null)` para líneas del HUD (arriba a la izquierda, en orden de creación).

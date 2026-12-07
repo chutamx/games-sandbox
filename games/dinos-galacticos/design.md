@@ -55,6 +55,10 @@ de ataque (mordida y embestida) que se usarán cuando llegue el combate.
   se abre hasta el fondo, el Espinosaurio que lo tiene sale volando y el Velociraptor dice
   "¡Gracias, Triceratops!". La onda tarda 5 segundos en recargarse (una barra avisa cuando está
   lista). Si el Triceratops va solo como compañero, también la usa cuando hace falta.
+- **¡Despegue!** Cuando la gasolina llega al **100 %**, los Espinosaurios se hunden y el T-Rex
+  grita "¡Tanque lleno! ¡Todos a la nave!". Los tres dinos corren a la puerta de la nave y suben de
+  un salto. La nave enciende los motores, la pantalla tiembla y despega hacia el cielo, rumbo a la
+  Galaxia 2. Si el Velociraptor sigue atrapado, **nadie se va sin él**: primero hay que rescatarlo.
 - **Pelear:** cada dino tiene su golpe (tecla J o botón X):
   - **T-Rex Galáctico — Mordida:** golpe fuerte a media distancia.
   - **Velociraptor — Patadas:** golpes rápidos y cortos, uno tras otro.
@@ -88,7 +92,8 @@ de ataque (mordida y embestida) que se usarán cuando llegue el combate.
      y salpican.
 
 ## Victoria y derrota
-- **Ganas** cuando la gasolina galáctica llega al **100 %**.
+- **Ganas** cuando la nave despega con los tres dinos (la gasolina tiene que llegar al **100 %** y
+  el Velociraptor tiene que estar libre).
 - **Pierdes** si los tres dinos están desmayados al mismo tiempo.
 - **Pierdes** si al Velociraptor se le acaba el aire en el fondo del agua.
 
@@ -124,7 +129,7 @@ de ataque (mordida y embestida) que se usarán cuando llegue el combate.
 - **Nivel 1 completo:** la nave se queda sin gasolina galáctica; los Espinosaurios creen que les
   robamos la comida ("¡Solo queremos gasolina galáctica!" / "¡Es mentira!"), atacan en oleadas,
   arrastran al Velociraptor al fondo del agua, y el Triceratops se enoja, despierta su poder y lanza
-  una onda de choque que abre el agua. Con la gasolina al 100 % la nave despega.
+  una onda de choque que abre el agua. Con la gasolina al 100 % la nave despega. ✅ ¡Ya se puede jugar!
 - **Nivel 2 — Envidia Cósmica:** T-Rex rivales envidiosos de la piel galáctica, duelo de superondas
   y la jugada de 3 pasos: el Velociraptor los encierra corriendo en círculo, el Triceratops levanta
   su nave y los aplasta, y el T-Rex vigila que nadie escape.

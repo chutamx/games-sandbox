@@ -90,7 +90,17 @@
     "shockRescueReach": 2,
     "shockRescueRadius": 3.5,
     "companionShockCrowd": 2,
-    "hintEvery": 4
+    "hintEvery": 4,
+    "boardSeconds": 6,
+    "boardDistance": 2.5,
+    "riderAbove": 3,
+    "liftoffDelay": 0.8,
+    "takeoffSeconds": 4.5,
+    "takeoffHeight": 40,
+    "takeoffForward": 60,
+    "flameEvery": 0.08,
+    "hatchX": 3.2,
+    "liftoffRing": 9
   },
   "entities": {
     "trexGalactico": {
@@ -947,6 +957,15 @@
         "duration": 0.7
       },
       "volume": 0.6
+    },
+    "takeoff": {
+      "synth": {
+        "wave": "sawtooth",
+        "freq": 60,
+        "slideTo": 440,
+        "duration": 2.5
+      },
+      "volume": 0.5
     }
   },
   "scenes": [
@@ -1415,8 +1434,8 @@
     "win": [
       {
         "type": "event",
-        "event": "fuelFull",
-        "description": "¡La nave tiene 100 % de gasolina galáctica!"
+        "event": "tookOff",
+        "description": "¡La nave despegó con los tres dinos rumbo a la Galaxia 2!"
       }
     ],
     "lose": [

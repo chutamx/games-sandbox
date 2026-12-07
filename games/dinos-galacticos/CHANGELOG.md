@@ -2,6 +2,13 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v13 — ¡Despegamos! (Nivel 1 completo)
+- Con el tanque al **100 %**, los Espinosaurios se hunden y el T-Rex grita "¡Tanque lleno! ¡Todos a
+  la nave!". Los tres dinos corren a la nave y se suben.
+- La nave enciende motores (anillo de fuego y la pantalla tiembla) y despega hacia la Galaxia 2.
+- **Ahora ganas cuando la nave despega**, no solo al llenar el tanque.
+- Si el Velociraptor sigue atrapado: "¡No nos vamos sin el Velociraptor!". Hay que rescatarlo antes.
+
 ## v12 — ¡El Triceratops despierta su poder!
 - Cuando atrapan al Velociraptor, el Triceratops se enoja: "¡Suelta a mi amigo!" y despierta la
   **Onda de Choque** (tecla **K** o botón **Y**).

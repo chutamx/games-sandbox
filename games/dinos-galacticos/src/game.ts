@@ -69,10 +69,104 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
       if (fuel >= 100) {
         audio.play('fuelFull');
         events.emit('fuelFull');
+        ui.toast('⛽ ¡Tanque lleno de gasolina galáctica!', 2.5);
       }
     }
     const hint = fueling ? ' ⬆' : fuel > 0 && fuel < 100 ? ' · ¡vuelve a la plataforma rosa!' : '';
     ui.meter('fuel', `⛽ Gasolina galáctica ${Math.floor(fuel)} %${hint}`, fuel / 100, '#ff3df0');
+  }
+
+  // ------------------------------------------------------------------ takeoff (B10)
+  const ship = world.find('ship')[0];
+  let leaving = false;
+  let waitedForRaptor = false;
+  let flight: { t: number; start: { x: number; y: number; z: number }; flames: number } | null = null;
+  const aboard = new Set<Entity>();
+
+  /** With a full tank, everyone boards and the ship takes off; but nobody leaves a friend behind. */
+  function checkTakeoff() {
+    if (leaving || fuel < 100 || !ship) return;
+    if (hold) {
+      if (!waitedForRaptor) {
+        waitedForRaptor = true;
+        void ui.say(world.player.name, '¡No nos vamos sin el Velociraptor!', { color: '#c9a2ff', seconds: 2.2 });
+        ui.toast('🫧 ¡Rescata al Velociraptor para despegar!', 3);
+      }
+      return;
+    }
+    leaving = true;
+    for (const foe of foes()) {
+      fighter(foe).fighting = false;
+      sink(foe);
+    }
+    for (const m of squad) {
+      const f = fighter(m);
+      f.ko = false;
+      f.charge = 0;
+      m.setPose(null);
+    }
+    for (const line of ['wave', 'shock', 'active']) ui.set(line, null);
+    ui.set('goal', '🚀 ¡Todos a la nave! ¡Nos vamos a la Galaxia 2!');
+    void ui.say(squad[0]!.name, '¡Tanque lleno! ¡Todos a la nave!', { color: '#c9a2ff', seconds: 2 });
+    after(num('boardSeconds', 6), () => squad.forEach(board));
+  }
+
+  /** The door on the side of the ship that faces the dock. */
+  const hatch = () => ({ x: ship!.position.x + num('hatchX', 3.2), y: ship!.position.y, z: ship!.position.z });
+
+  function board(m: Entity) {
+    if (aboard.has(m)) return;
+    aboard.add(m);
+    fx.burst(m.position, '#7fe9ff', 24);
+    audio.play('switch');
+    m.visible = false;
+    if (aboard.size === squad.length) after(num('liftoffDelay', 0.8), liftOff);
+  }
+
+  /** Each dino runs to the ship's door and hops in. */
+  function updateBoarding() {
+    for (const m of squad) {
+      if (aboard.has(m)) {
+        m.setPosition({ x: ship!.position.x, y: ship!.position.y + num('riderAbove', 3), z: ship!.position.z });
+        continue;
+      }
+      const door = hatch();
+      if (Math.hypot(m.position.x - door.x, m.position.z - door.z) < num('boardDistance', 2.5)) {
+        board(m);
+        continue;
+      }
+      const d = m.directionTo(door);
+      m.move(d.x, d.z, m.stats.get('speed'));
+    }
+  }
+
+  function liftOff() {
+    flight = { t: 0, start: { ...ship!.position }, flames: 0 };
+    audio.play('takeoff');
+    const below = { x: ship!.position.x, y: ship!.position.y - 1.2, z: ship!.position.z };
+    fx.ring(below, '#ff9a3c', num('liftoffRing', 9), 0.9);
+    fx.burst(below, '#ffd23f', 50);
+    fx.shake(0.5, num('takeoffSeconds', 4.5));
+    ui.toast('🚀 ¡Despegando hacia la Galaxia 2!', 3);
+  }
+
+  function updateFlight(dt: number) {
+    if (!flight || !ship) return;
+    flight.t += dt;
+    const k = Math.min(1, flight.t / num('takeoffSeconds', 4.5));
+    const ease = k * k;
+    const { start } = flight;
+    ship.setPosition({ x: start.x, y: start.y + num('takeoffHeight', 40) * ease, z: start.z - num('takeoffForward', 60) * ease * ease });
+    flight.flames -= dt;
+    if (flight.flames <= 0) {
+      flight.flames = num('flameEvery', 0.08);
+      const p = ship.position;
+      for (const side of [-1, 1]) fx.burst({ x: p.x + side * 1.6, y: p.y - 0.2, z: p.z + 6 }, '#ff9a3c', 8);
+    }
+    if (k >= 1) {
+      flight = null;
+      events.emit('tookOff');
+    }
   }
 
   // ------------------------------------------------------------------ water (B3)
@@ -455,7 +549,15 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
 
   // ------------------------------------------------------------------ frame
   onUpdate((dt) => {
+    if (leaving) {
+      updateBoarding();
+      updateFlight(dt);
+      showHealth();
+      return;
+    }
     updateFuel(dt);
+    checkTakeoff();
+    if (leaving) return;
     updateHold(dt);
     shockReady = Math.max(0, shockReady - dt);
     hintLeft = Math.max(0, hintLeft - dt);

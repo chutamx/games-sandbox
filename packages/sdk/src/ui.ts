@@ -30,7 +30,7 @@ const CSS = `
 .gs-say{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);min-width:min(520px,80vw);max-width:86vw;padding:14px 20px;border-radius:16px;background:rgba(12,8,40,.78);box-shadow:0 0 0 2px rgba(255,255,255,.15),0 8px 30px rgba(0,0,0,.4);display:none}
 .gs-say b{display:block;font-size:18px;margin-bottom:4px}
 .gs-say span{font-size:24px;font-weight:700;line-height:1.3}
-.gs-toast{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);font-size:24px;font-weight:700;transition:opacity .4s}
+.gs-toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:26px;font-weight:800;text-align:center;transition:opacity .4s}
 `;
 
 export class UiLayer implements Ui {

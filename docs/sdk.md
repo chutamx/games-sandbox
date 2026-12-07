@@ -100,6 +100,7 @@ las metas `type: "event"` del blueprint se cumplen cuando `count(event) >= count
 
 ## `ui`
 `set(key, text | null)` para líneas del HUD (arriba a la izquierda, en orden de creación).
+`meter(key, label, value, color?)` dibuja una barra en el HUD (gasolina, oxígeno, vida), con `value` de 0 a 1.
 `banner(title | null, subtitle?)` para un mensaje centrado. `toast(text, seconds?)` para un mensaje breve.
 Los textos que muestra el propio runtime (título, pausa, ganar/perder) salen en `game.locale` (`es`/`en`).
 

@@ -1,6 +1,11 @@
 export interface Ui {
   /** Set (or with `null`, remove) a HUD line. Lines show top-left in insertion order. */
   set(key: string, text: string | null): void;
+  /**
+   * HUD bar (fuel, oxygen, health…) on its own line: `label`, then a bar filled to `value` (0..1)
+   * in `color`. Shares the line order with `set`; `set(key, null)` removes it.
+   */
+  meter(key: string, label: string, value: number, color?: string): void;
   /** Big centered message. Pass `null` to hide. */
   banner(title: string | null, subtitle?: string): void;
   /** Short message that fades out after `seconds`. */
@@ -13,6 +18,9 @@ const CSS = `
 .gs-banner{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,20,30,.45);text-align:center;padding:24px}
 .gs-banner h1{margin:0;font-size:clamp(32px,6vw,64px)}
 .gs-banner p{margin:0;font-size:clamp(16px,2.4vw,24px);max-width:40ch;line-height:1.4;white-space:pre-line}
+.gs-meter{display:flex;align-items:center;gap:10px}
+.gs-meter-bar{width:180px;height:14px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.gs-meter-fill{height:100%;border-radius:8px;transition:width .15s linear}
 .gs-toast{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);font-size:24px;font-weight:700;transition:opacity .4s}
 `;
 
@@ -52,6 +60,34 @@ export class UiLayer implements Ui {
       this.hud.appendChild(line);
     }
     if (line.textContent !== text) line.textContent = text;
+  }
+
+  meter(key: string, label: string, value: number, color = '#39ff88'): void {
+    let line = this.lines.get(key);
+    if (!line || !line.classList.contains('gs-meter')) {
+      const el = document.createElement('div');
+      el.className = 'gs-meter';
+      const text = document.createElement('span');
+      const bar = document.createElement('div');
+      bar.className = 'gs-meter-bar';
+      const fill = document.createElement('div');
+      fill.className = 'gs-meter-fill';
+      bar.appendChild(fill);
+      el.append(text, bar);
+      if (line) line.replaceWith(el);
+      else this.hud.appendChild(el);
+      this.lines.set(key, el);
+      line = el;
+    }
+    const [text, bar] = line.children as unknown as [HTMLSpanElement, HTMLDivElement];
+    if (text.textContent !== label) text.textContent = label;
+    const fill = bar.firstElementChild as HTMLDivElement;
+    const width = `${Math.round(Math.min(1, Math.max(0, value)) * 1000) / 10}%`;
+    if (fill.style.width !== width) fill.style.width = width;
+    if (fill.style.background !== color) {
+      fill.style.background = color;
+      fill.style.boxShadow = `0 0 10px ${color}`;
+    }
   }
 
   banner(title: string | null, subtitle?: string): void {

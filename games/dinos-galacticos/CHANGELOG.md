@@ -2,6 +2,13 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v4 — ¡Un cielo espacial y un océano vivo!
+- El cielo ahora es el **espacio**: estrellas que titilan, nebulosas de colores y tres planetas en el
+  horizonte (el grande, naranja, con anillos).
+- El **océano se mueve**: olas, espuma, destellos y agua hasta donde alcanza la vista.
+- Flotan **motitas de luz** por el aire, y lo que brilla ahora brilla de verdad, con halo.
+- La cámara va más baja para que veas el cielo mientras juegas.
+
 ## v3 — El agua frena al Velociraptor
 - Dentro del agua el **Velociraptor** pierde más de la mitad de su velocidad. El T-Rex y el
   Triceratops cruzan el agua sin problema.

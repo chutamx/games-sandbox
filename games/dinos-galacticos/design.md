@@ -48,6 +48,14 @@ momento; los otros dos te siguen solos. Un anillo de luz bajo sus pies marca a q
 
 ## Estilo visual y sonido
 - Estilo de juguete con colores vivos y neón sobre un espacio violeta.
+- **El cielo es el espacio de verdad:** miles de estrellas que titilan, nubes de nebulosa rosa,
+  azul y violeta, y tres planetas en el horizonte. El más grande es naranja y tiene anillos dorados.
+- **El océano está vivo:** se mueve con olas suaves, tiene espuma en las crestas, destellos de luz y
+  llega hasta el horizonte. Desde arriba se ve azul profundo.
+- Por el aire flotan motitas de luz celeste, como plancton espacial.
+- Todo lo que brilla (la piel del T-Rex, la bomba de gasolina, los barriles) desprende un halo de luz,
+  y las esquinas de la pantalla se oscurecen un poco para que se sienta más de película.
+- La cámara va un poco más baja, para ver el cielo y los planetas mientras juegas.
 - Un sonido brillante cuando llegas a la gasolinera, un "zip" al cambiar de dino y un chapoteo
   cuando el Velociraptor cae al agua.
 

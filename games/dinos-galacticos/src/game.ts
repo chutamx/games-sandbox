@@ -180,8 +180,10 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     audio.play('splash');
     audio.play('roar');
     ui.toast('😱 ¡Un Espinosaurio arrastró al Velociraptor al fondo del agua!', 3);
-    void ui.say(raptor.name, '¡Ayuda! ¡No puedo respirar!', { color: '#ff9a3c', seconds: 2.2 });
+    void ui.say(raptor.name, '¡Ayuda! ¡No puedo respirar!', { color: '#ff9a3c', seconds: 2.2 }).then(awakenPower);
   }
+
+  const holdSpot = () => ({ x: num('grabX', -10), y: 0.9, z: num('grabZ', -9) });
 
   function updateHold(dt: number) {
     if (!hold) return;
@@ -202,7 +204,7 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     }
   }
 
-  function releaseRaptor(saved: boolean) {
+  function releaseRaptor(saved: boolean, by?: Entity) {
     if (!hold) return;
     const { raptor, grabber } = hold;
     hold = null;
@@ -218,8 +220,87 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     }
     if (saved) {
       events.emit('raptorSaved');
-      void ui.say(raptor.name, '¡Gracias, amigos! ¡Puedo respirar!', { color: '#ff9a3c', seconds: 2 });
+      const thanks = by ? `¡Gracias, ${by.name}!` : '¡Gracias, amigos! ¡Puedo respirar!';
+      void ui.say(raptor.name, thanks, { color: '#ff9a3c', seconds: 2 });
     }
+  }
+
+  // ------------------------------------------------------------------ the Triceratops' shock wave (B9)
+  const shocker = squad.find((m) => m.stats.get('shockRadius') > 0);
+  let awakened = false;
+  let awakening = false;
+  let shockReady = 0;
+  let hintLeft = 0;
+
+  /** The Triceratops gets angry when its friend is dragged under and wakes up its power. */
+  async function awakenPower() {
+    if (awakening || !shocker) return;
+    awakening = true;
+    fx.burst({ x: shocker.position.x, y: shocker.position.y + 1, z: shocker.position.z }, '#7dffb0', 60);
+    fx.ring(shocker.position, '#7dffb0', 3, 0.5);
+    shocker.flash(1);
+    audio.play('roar');
+    events.emit('powerAwakened');
+    await ui.say(shocker.name, '¡Suelta a mi amigo!', { color: '#5fe0a8', seconds: 2 });
+    awakened = true;
+    ui.toast(`⚡ ¡El ${shocker.name} despertó su poder! Onda de choque: K`, 3);
+    showActive();
+  }
+
+  /** Shock wave around the Triceratops: hits every enemy close by and pushes the water apart. */
+  function shockWave(from: Entity) {
+    if (!awakened || from !== shocker || shockReady > 0 || fighter(from).ko || fighter(from).trapped) return;
+    shockReady = from.stats.get('shockCooldown');
+    const radius = from.stats.get('shockRadius');
+    const ground = { x: from.position.x, y: from.position.y - 0.9, z: from.position.z };
+    from.playAnimation('attack_heavy');
+    fx.ring(ground, '#7dffb0', radius, 0.55);
+    after(0.12, () => fx.ring(ground, '#d8fff0', radius * 0.7, 0.5));
+    fx.shake(0.7, 0.5);
+    audio.play('shock');
+    world.partWater(from.position, radius * num('shockPartShare', 0.8), num('shockPartSeconds', 2.5));
+    // The wave reaches the bottom of the sea: the water opens and the Velociraptor gets loose.
+    if (hold && from.distanceTo(holdSpot()) <= radius + num('shockRescueReach', 2)) {
+      const { grabber } = hold;
+      world.partWater(holdSpot(), num('shockRescueRadius', 3.5), num('shockPartSeconds', 2.5));
+      fx.burst(holdSpot(), '#d8f7ff', 60);
+      grabber.stats.set('hp', 0);
+      fighter(grabber).onDefeat = undefined;
+      events.emit('spinoDefeated');
+      releaseRaptor(true, from);
+    }
+    for (const foe of foes()) {
+      const d = from.distanceTo(foe);
+      if (d > radius || foe.stats.get('hp') <= 0) continue;
+      const away = from.directionTo(foe);
+      const kb = from.stats.get('shockKnockback') * (1 - (0.5 * d) / radius);
+      foe.push(away.x * kb, kb * 0.45, away.z * kb, num('hitStun', 0.35) * 2);
+      foe.flash(0.4);
+      foe.playAnimation('hit');
+      if (foe.stats.add('hp', -from.stats.get('shockDamage')) <= 0) defeatEnemy(foe);
+    }
+  }
+
+  function showShock() {
+    if (!awakened || !shocker) return;
+    const cooldown = shocker.stats.get('shockCooldown');
+    const ready = shockReady <= 0;
+    ui.meter('shock', ready ? '⚡ Onda de choque ¡lista! (K)' : '⚡ Onda de choque cargando…', 1 - shockReady / cooldown, ready ? '#7dffb0' : '#3f8f6f');
+  }
+
+  /** Pressing K with a dino that has no shock wave: remind which one has it. */
+  function needShocker() {
+    if (!awakened || !shocker || hintLeft > 0) return;
+    hintLeft = num('hintEvery', 4);
+    ui.toast(`Solo el ${shocker.name} tiene la onda de choque (pulsa 3)`, 2);
+  }
+
+  /** A companion Triceratops uses the wave by itself when it would help. */
+  function shouldShock(e: Entity) {
+    if (!awakened || e !== shocker || shockReady > 0) return false;
+    const radius = e.stats.get('shockRadius');
+    if (hold && e.distanceTo(holdSpot()) <= radius + num('shockRescueReach', 2)) return true;
+    return foes().filter((f) => e.distanceTo(f) <= radius).length >= num('companionShockCrowd', 2);
   }
 
   // ------------------------------------------------------------------ combat (B6)
@@ -334,7 +415,8 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
 
   function showActive() {
     const slowed = world.player.stats.hasModifier('speed', 'water');
-    ui.set('active', `${world.player.name}${slowed ? ' 💧 ¡el agua lo frena!' : ''}  ·  Q / E cambiar  ·  J atacar`);
+    const power = awakened && world.player === shocker ? '  ·  K onda de choque' : '';
+    ui.set('active', `${world.player.name}${slowed ? ' 💧 ¡el agua lo frena!' : ''}  ·  Q / E cambiar  ·  J atacar${power}`);
   }
 
   function showHealth() {
@@ -375,6 +457,8 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
   onUpdate((dt) => {
     updateFuel(dt);
     updateHold(dt);
+    shockReady = Math.max(0, shockReady - dt);
+    hintLeft = Math.max(0, hintLeft - dt);
     for (const e of [...squad, ...world.find({ role: 'enemy' })]) {
       const f = fighter(e);
       f.cooldown = Math.max(0, f.cooldown - dt);
@@ -394,6 +478,7 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
       hero.move(dir.x, dir.z, hero.stats.get('speed'));
       if (input.pressed('jump')) hero.jump(hero.stats.get('jumpForce'));
       if (input.pressed('attack')) attack(hero);
+      if (input.pressed('special')) (hero === shocker ? shockWave(hero) : needShocker());
     }
 
     squad
@@ -403,6 +488,7 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
         if (f.trapped) return;
         if (f.ko) return companion.move(0, 0, 0);
         if (updateCharge(companion, dt)) return;
+        if (shouldShock(companion)) return shockWave(companion);
         const foe = nearest(companion, foes(), num('companionAggroRange', 9));
         if (foe) fightToward(companion, foe);
         else follow(companion, slot);
@@ -414,6 +500,7 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
       else enemy.move(0, 0, 0);
     }
     showHealth();
+    showShock();
   });
 
   ui.set('goal', '🚀 ¡La nave se quedó sin gasolina! Lleva un dino a la plataforma rosa');

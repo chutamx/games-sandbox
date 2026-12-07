@@ -18,7 +18,8 @@ momento; los otros dos te siguen solos. Un anillo de luz bajo sus pies marca a q
   se mueven y estrellas que parpadean, con un borde de luz alrededor. Velocidad media.
 - **Velociraptor:** el más rápido del equipo y el que salta más alto. Su debilidad: **el agua lo
   frena mucho**. Tiene escamas color café anaranjado.
-- **Triceratops:** grande y fuerte, el más lento. Verde, con su gola y sus tres cuernos.
+- **Triceratops:** grande y fuerte, el más lento. Verde, con su gola y sus tres cuernos. Cuando
+  atrapan a su amigo el Velociraptor se enoja y **despierta su poder: la Onda de Choque**.
 - **Espinosaurios:** dinosaurios del océano, verdes, con una gran vela en la espalda y hocico de
   cocodrilo. Viven en la Galaxia Acuática y creen que el escuadrón viene a robarles su comida (las
   cajas de peces).
@@ -47,6 +48,13 @@ de ataque (mordida y embestida) que se usarán cuando llegue el combate.
   fondo**. El Velociraptor no puede moverse y aparece la barra de **aire** que se va acabando
   (25 segundos). Para soltarlo hay que vencer al Espinosaurio que lo sujeta. Si el aire se acaba,
   pierdes. Si lo controlabas, pasas solo a otro dino.
+- **¡El Triceratops despierta su poder!** Al ver a su amigo atrapado, el Triceratops se enoja y
+  grita "¡Suelta a mi amigo!". Desde ese momento tiene la **Onda de Choque** (tecla K o botón Y):
+  pisa fuerte, sale un anillo de luz verde, el suelo tiembla y **el agua se abre** a su alrededor.
+  Golpea y manda a volar a todos los Espinosaurios cercanos. Si el Velociraptor está cerca, el agua
+  se abre hasta el fondo, el Espinosaurio que lo tiene sale volando y el Velociraptor dice
+  "¡Gracias, Triceratops!". La onda tarda 5 segundos en recargarse (una barra avisa cuando está
+  lista). Si el Triceratops va solo como compañero, también la usa cuando hace falta.
 - **Pelear:** cada dino tiene su golpe (tecla J o botón X):
   - **T-Rex Galáctico — Mordida:** golpe fuerte a media distancia.
   - **Velociraptor — Patadas:** golpes rápidos y cortos, uno tras otro.
@@ -90,6 +98,7 @@ de ataque (mordida y embestida) que se usarán cuando llegue el combate.
 | Moverse | WASD o flechas | Stick izquierdo |
 | Saltar | Espacio | A |
 | Atacar (mordida / patadas / embestida) | J | X |
+| Onda de Choque (solo el Triceratops, cuando despierta) | K | Y |
 | Cambiar al dino anterior / siguiente | Q / E | LB / RB |
 | Elegir T-Rex / Velociraptor / Triceratops | 1 / 2 / 3 | — |
 | Pausa | Esc | Start |

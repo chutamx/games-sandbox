@@ -42,6 +42,10 @@
     "attack": [
       "KeyJ",
       "PadX"
+    ],
+    "special": [
+      "KeyK",
+      "PadY"
     ]
   },
   "party": [
@@ -80,7 +84,13 @@
     "grabX": -10.5,
     "grabZ": -9,
     "grabberHp": 16,
-    "oxygenSeconds": 25
+    "oxygenSeconds": 25,
+    "shockPartShare": 0.8,
+    "shockPartSeconds": 2.5,
+    "shockRescueReach": 2,
+    "shockRescueRadius": 3.5,
+    "companionShockCrowd": 2,
+    "hintEvery": 4
   },
   "entities": {
     "trexGalactico": {
@@ -171,7 +181,11 @@
         "knockback": 12,
         "chargeSpeed": 16,
         "chargeSeconds": 0.35,
-        "maxHp": 14
+        "maxHp": 14,
+        "shockRadius": 7,
+        "shockDamage": 5,
+        "shockKnockback": 16,
+        "shockCooldown": 5
       },
       "tags": [
         "charges"
@@ -924,6 +938,15 @@
         "duration": 0.3
       },
       "volume": 0.35
+    },
+    "shock": {
+      "synth": {
+        "wave": "square",
+        "freq": 70,
+        "slideTo": 30,
+        "duration": 0.7
+      },
+      "volume": 0.6
     }
   },
   "scenes": [

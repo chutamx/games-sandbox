@@ -2,6 +2,15 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v12 — ¡El Triceratops despierta su poder!
+- Cuando atrapan al Velociraptor, el Triceratops se enoja: "¡Suelta a mi amigo!" y despierta la
+  **Onda de Choque** (tecla **K** o botón **Y**).
+- La onda sale como un anillo de luz verde, sacude la pantalla, **abre el agua** y manda a volar a
+  los Espinosaurios cercanos.
+- Si el Velociraptor está cerca, la onda llega hasta el fondo y lo libera: "¡Gracias, Triceratops!"
+- Una barra te dice cuándo la onda está lista otra vez (5 segundos).
+- Si juegas con otro dino, el Triceratops compañero la usa solo cuando hace falta.
+
 ## v11 — ¡Atrapan al Velociraptor!
 - Al **50 %** de gasolina, un Espinosaurio más fuerte (el doble de vida) **agarra al Velociraptor**
   y lo arrastra al fondo del agua. "¡Ayuda! ¡No puedo respirar!"

@@ -8,7 +8,7 @@ Converts a creature from a `.blend` into a `.glb`:
 - keeps the meshes you choose (`--keep`), swaps material variants (`--swap old=new`) and tints them (`--tint #rrggbb`);
 - relinks missing textures by file name (`--textures DIR`) and turns unlit materials into lit ones;
 - renames existing clips to the standard names (`--rename attack_1=attack_light`);
-- **generates the missing standard animations** (idle, walk, run, jump, attack_heavy, hit, celebrate)
+- **generates the missing standard animations** (idle, walk, run, jump, attack_heavy, hit, celebrate, ko)
   from the skeleton, for `--kind biped` or `--kind quadruped`; `--kind static` exports a model
   without a skeleton (the SDK animates it procedurally);
 - simplifies heavy sculpts (`--decimate 0.015`) and applies modifiers such as mirrors on export;

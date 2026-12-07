@@ -24,7 +24,7 @@ import bpy
 from mathutils import Quaternion, Vector
 
 FPS = 24
-STANDARD = ['idle', 'walk', 'run', 'jump', 'attack_heavy', 'hit', 'celebrate']
+STANDARD = ['idle', 'walk', 'run', 'jump', 'attack_heavy', 'hit', 'celebrate', 'ko']
 
 
 def parse():
@@ -180,7 +180,20 @@ def generators(kind):
         tail_sway(rig, 18, t, f, speed=3)
         bob(rig, 0.06, t, f)
 
+    def ko(rig, t, f):
+        # Knocked out: roll onto the side, sink a little, legs and tail go limp. Holds the last frame.
+        k = 1 - (1 - min(1.0, t / 0.8)) ** 3
+        rig.rot('root', rig.fwd, D(80) * k, f)
+        rig.move('root', rig.up * (-0.12 * rig.size * k), f)
+        for upper, lower in [('thigh.l', 'leg1.l'), ('thigh.r', 'leg1.r'), ('arm_upper.l', 'arm_lower.l'), ('arm_upper.r', 'arm_lower.r')]:
+            rig.rot(upper, rig.lat, D(15) * k, f)
+            rig.rot(lower, rig.lat, -D(25) * k, f)
+        rig.rot('neck1', rig.lat, D(20) * k, f)
+        for b in rig.tails:
+            rig.rot(b, rig.up, D(4) * k, f)
+
     return {
+        'ko': (ko, 1.0, False),
         'idle': (idle, 2.4, True),
         'walk': (walk, 1.0, True),
         'run': (run, 0.55, True),

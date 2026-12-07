@@ -73,6 +73,7 @@ void main() {
   float rim = pow(1.0 - max(dot(n, v), 0.0), 2.4);
   float light = 0.75 + 0.25 * max(dot(n, normalize(vec3(0.4, 1.0, 0.3))), 0.0);
   gl_FragColor = vec4(col * light + uRim * rim, 1.0);
+  #include <colorspace_fragment>
 }
 `;
 

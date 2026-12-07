@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { SceneDefinition, ZoneDefinition } from '@games-sandbox/blueprint';
+import { fbm3, tileFbm2 } from './noise.ts';
 
 type SkyDef = SceneDefinition['sky'];
 type LightDef = SceneDefinition['light'];
@@ -68,33 +69,66 @@ void main() {
 `;
 
 const SKY_FRAGMENT = /* glsl */ `
-uniform vec3 uTop;
-uniform vec3 uHorizon;
-uniform vec3 uNebula[3];
-uniform int uNebulaCount;
-uniform float uNebulaStrength;
-uniform float uTime;
+uniform sampler2D uSky;
 varying vec3 vDir;
-${NOISE_GLSL}
 void main() {
   vec3 d = normalize(vDir);
-  vec3 col = mix(uHorizon, uTop, smoothstep(-0.05, 0.55, d.y));
-  if (uNebulaCount > 0) {
-    vec3 p = d * 2.2 + vec3(uTime * 0.004, 0.0, 0.0);
-    float n1 = fbm3(p);
-    float n2 = fbm3(p * 1.7 + 11.0);
-    float n3 = fbm3(p * 0.8 - 5.0);
-    float band = smoothstep(0.42, 0.78, n1);
-    col += uNebula[0] * band * uNebulaStrength * 0.9;
-    if (uNebulaCount > 1) col += uNebula[1] * smoothstep(0.5, 0.85, n2) * band * uNebulaStrength * 1.1;
-    if (uNebulaCount > 2) col += uNebula[2] * smoothstep(0.55, 0.9, n3) * uNebulaStrength * 0.7;
-    // A faint glowing lane across the sky, like a galaxy seen from inside.
-    float lane = exp(-pow((d.y - 0.25 * sin(d.x * 2.0)) * 4.0, 2.0));
-    col += uNebula[0] * lane * smoothstep(0.35, 0.75, n2) * uNebulaStrength * 0.5;
-  }
-  gl_FragColor = vec4(col, 1.0);
+  vec2 uv = vec2(atan(d.z, d.x) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.1415927 + 0.5);
+  gl_FragColor = vec4(texture2D(uSky, uv).rgb, 1.0);
+  #include <colorspace_fragment>
 }
 `;
+
+/**
+ * Paints the sky (gradient + nebulae) once into an equirectangular texture. Doing the noise here, at
+ * load time, instead of per pixel per frame keeps space skies cheap on tablets.
+ */
+function bakeSkyTexture(top: THREE.Color, horizon: THREE.Color, nebula: THREE.Color[], strength: number): THREE.DataTexture {
+  const W = 512, H = 256;
+  const data = new Uint8Array(W * H * 4);
+  const col = new THREE.Color();
+  const smoothstep = (a: number, b: number, x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  for (let j = 0; j < H; j++) {
+    const lat = ((j + 0.5) / H - 0.5) * Math.PI;
+    const dy = Math.sin(lat), r = Math.cos(lat);
+    for (let i = 0; i < W; i++) {
+      const lon = ((i + 0.5) / W - 0.5) * Math.PI * 2;
+      const dx = Math.cos(lon) * r, dz = Math.sin(lon) * r;
+      col.copy(horizon).lerp(top, smoothstep(-0.05, 0.55, dy));
+      if (nebula.length) {
+        const px = dx * 2.2, py = dy * 2.2, pz = dz * 2.2;
+        const n1 = fbm3(px, py, pz);
+        const n2 = fbm3(px * 1.7 + 11, py * 1.7 + 11, pz * 1.7 + 11);
+        const band = smoothstep(0.42, 0.78, n1);
+        col.add(nebula[0]!.clone().multiplyScalar(band * strength * 0.9));
+        if (nebula[1]) col.add(nebula[1].clone().multiplyScalar(smoothstep(0.5, 0.85, n2) * band * strength * 1.1));
+        if (nebula[2]) {
+          const n3 = fbm3(px * 0.8 - 5, py * 0.8 - 5, pz * 0.8 - 5);
+          col.add(nebula[2].clone().multiplyScalar(smoothstep(0.55, 0.9, n3) * strength * 0.7));
+        }
+        // A faint glowing lane across the sky, like a galaxy seen from inside.
+        const lane = Math.exp(-Math.pow((dy - 0.25 * Math.sin(dx * 2)) * 4, 2));
+        col.add(nebula[0]!.clone().multiplyScalar(lane * smoothstep(0.35, 0.75, n2) * strength * 0.5));
+      }
+      const k = (j * W + i) * 4;
+      const srgb = col.clone().convertLinearToSRGB();
+      data[k] = Math.min(255, srgb.r * 255);
+      data[k + 1] = Math.min(255, srgb.g * 255);
+      data[k + 2] = Math.min(255, srgb.b * 255);
+      data[k + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, W, H);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 const STAR_VERTEX = /* glsl */ `
 attribute float aSeed;
@@ -123,6 +157,7 @@ void main() {
   float a = (core * core + cross * 0.35) * vTwinkle;
   if (a < 0.01) discard;
   gl_FragColor = vec4(tint * a * 1.6, a);
+  #include <colorspace_fragment>
 }
 `;
 
@@ -158,6 +193,7 @@ void main() {
   float lit = clamp(dot(normalize(vNormalW), uSunDir) * 0.9 + 0.25, 0.08, 1.0);
   float rim = pow(1.0 - max(dot(normalize(vNormalW), vView), 0.0), 3.0);
   gl_FragColor = vec4(col * lit + uColor * rim * 0.9, 1.0);
+  #include <colorspace_fragment>
 }
 `;
 
@@ -173,6 +209,7 @@ void main() {
   float gap = 1.0 - 0.8 * exp(-pow((r - 0.62) * 30.0, 2.0));
   float a = edge * gap * bands * 0.85;
   gl_FragColor = vec4(uColor * (0.6 + 0.6 * bands), a);
+  #include <colorspace_fragment>
 }
 `;
 
@@ -224,18 +261,12 @@ export function buildSky(scene: THREE.Scene, sky: SkyDef, sunDir: THREE.Vector3,
     vertexShader: SKY_VERTEX,
     fragmentShader: SKY_FRAGMENT,
     uniforms: {
-      uTop: { value: new THREE.Color(sky.color) },
-      uHorizon: { value: new THREE.Color(fogColor) },
-      uNebula: { value: nebulaColors },
-      uNebulaCount: { value: nebula.length },
-      uNebulaStrength: { value: sky.nebula?.strength ?? 0 },
-      uTime: { value: 0 },
+      uSky: { value: bakeSkyTexture(new THREE.Color(sky.color), new THREE.Color(fogColor), nebulaColors.slice(0, nebula.length), sky.nebula?.strength ?? 0) },
     },
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
   });
-  timed.push(skyMat);
   dome.add(new THREE.Mesh(new THREE.SphereGeometry(SKY_RADIUS, 48, 24), skyMat));
 
   if (sky.style === 'space' && sky.stars > 0) {
@@ -388,19 +419,16 @@ uniform vec3 uFoam;
 uniform vec3 uSky;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
+uniform sampler2D uRipples;
 varying vec3 vWorld;
 varying float vCrest;
-${NOISE_GLSL}
 
 vec3 waterNormal(vec2 p, float t) {
-  // Small ripples on top of the big swell, from two scrolling noise layers.
-  float e = 0.15;
-  vec3 q1 = vec3(p * 0.5 + vec2(t * 0.25, t * 0.15), t * 0.12);
-  vec3 q2 = vec3(p * 1.4 - vec2(t * 0.2, -t * 0.3), t * 0.25);
-  float h0 = noise3(q1) + 0.5 * noise3(q2);
-  float hx = noise3(q1 + vec3(e, 0, 0)) + 0.5 * noise3(q2 + vec3(e * 2.3, 0, 0));
-  float hz = noise3(q1 + vec3(0, e, 0)) + 0.5 * noise3(q2 + vec3(0, e * 2.3, 0));
-  return normalize(vec3((h0 - hx) * 1.1, 1.0, (h0 - hz) * 1.1));
+  // Small ripples on top of the big swell: two layers of a baked ripple map scrolling apart.
+  vec2 a = texture2D(uRipples, p * 0.045 + vec2(t * 0.012, t * 0.007)).rg * 2.0 - 1.0;
+  vec2 b = texture2D(uRipples, p * 0.11 - vec2(t * 0.01, -t * 0.016)).rg * 2.0 - 1.0;
+  vec2 g = a + b * 0.6;
+  return normalize(vec3(g.x * 0.55, 1.0, g.y * 0.55));
 }
 
 void main() {
@@ -412,17 +440,51 @@ void main() {
   col = mix(col, uSky, clamp(fres, 0.0, 0.55));
   vec3 hv = normalize(uSunDir + v);
   float spec = pow(max(dot(n, hv), 0.0), 180.0);
-  float glint = step(0.985, noise3(vec3(vWorld.xz * 3.0, t * 2.0))) * pow(max(dot(n, hv), 0.0), 20.0);
+  vec4 detail = texture2D(uRipples, vWorld.xz * 0.06 + vec2(t * 0.004, -t * 0.006));
+  float sparkle = texture2D(uRipples, vWorld.xz * 0.35 + vec2(-t * 0.05, t * 0.03)).a;
+  float glint = step(0.93, sparkle) * pow(max(dot(n, hv), 0.0), 20.0);
   col += uSunColor * (spec * 2.2 + glint * 1.5);
-  float foamNoise = fbm3(vec3(vWorld.xz * 1.3, t * 0.4));
-  float foam = smoothstep(0.72, 0.98, vCrest * 0.55 + foamNoise * 0.75) * step(0.001, uHeight);
-  foam *= 0.6 + 0.4 * noise3(vec3(vWorld.xz * 6.0, t));
+  float foam = smoothstep(0.72, 0.98, vCrest * 0.55 + detail.b * 0.75) * step(0.001, uHeight);
+  foam *= 0.6 + 0.4 * sparkle;
   col = mix(col, uFoam, foam * 0.7);
   float alpha = mix(uOpacity, 1.0, clamp(fres + foam * 0.6, 0.0, 1.0));
   gl_FragColor = vec4(col, alpha);
+  #include <colorspace_fragment>
   #include <fog_fragment>
 }
 `;
+
+let rippleTexture: THREE.DataTexture | null = null;
+/**
+ * Seamless ripple map baked once: R,G = slope of a fractal height field (the ripples), B = the height
+ * itself (drives foam), A = fine noise (drives sparkles).
+ */
+function ripples(): THREE.DataTexture {
+  if (rippleTexture) return rippleTexture;
+  const N = 256;
+  const h = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) h[y * N + x] = tileFbm2(x / N, y / N, 8, 4, 1);
+  const at = (x: number, y: number) => h[((y + N) % N) * N + ((x + N) % N)]!;
+  const data = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const k = (y * N + x) * 4;
+      const sx = (at(x - 1, y) - at(x + 1, y)) * 12;
+      const sy = (at(x, y - 1) - at(x, y + 1)) * 12;
+      data[k] = Math.max(0, Math.min(255, (sx * 0.5 + 0.5) * 255));
+      data[k + 1] = Math.max(0, Math.min(255, (sy * 0.5 + 0.5) * 255));
+      data[k + 2] = Math.min(255, at(x, y) * 255);
+      data[k + 3] = Math.min(255, tileFbm2(x / N, y / N, 32, 2, 7) * 1.33 * 255);
+    }
+  }
+  rippleTexture = new THREE.DataTexture(data, N, N);
+  rippleTexture.wrapS = rippleTexture.wrapT = THREE.RepeatWrapping;
+  rippleTexture.magFilter = THREE.LinearFilter;
+  rippleTexture.minFilter = THREE.LinearMipmapLinearFilter;
+  rippleTexture.generateMipmaps = true;
+  rippleTexture.needsUpdate = true;
+  return rippleTexture;
+}
 
 /**
  * Living water surface for a zone with look.style 'water': swell, ripples, foam on crests, sun glints
@@ -454,12 +516,14 @@ export function buildWater(
       uSky: { value: skyColor },
       uSunDir: { value: sunDir.clone() },
       uSunColor: { value: sunColor },
+      uRipples: { value: null },
     },
   ]);
   const makeMat = (displace: number, minOpacity: number) => {
     const u = THREE.UniformsUtils.clone(uniforms);
     u.uDisplace!.value = displace;
     u.uOpacity!.value = Math.max(look.opacity, minOpacity);
+    u.uRipples!.value = ripples();
     return new THREE.ShaderMaterial({
       vertexShader: WATER_VERTEX,
       fragmentShader: WATER_FRAGMENT,
@@ -542,6 +606,7 @@ void main() {
   float a = smoothstep(0.5, 0.0, d) * vAlpha;
   if (a < 0.01) discard;
   gl_FragColor = vec4(uColor * 1.8 * a, a);
+  #include <colorspace_fragment>
 }
 `;
 

@@ -2,6 +2,12 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v6 — ¡Dinosaurios de verdad!
+- El **T-Rex Galáctico** ya es un T-Rex de verdad, con su piel de galaxia.
+- El **Velociraptor** y el **Triceratops** son dinosaurios 3D que **caminan, corren y saltan**
+  moviendo patas y cola, y respiran cuando están quietos.
+- Ya tienen guardadas sus animaciones de ataque (mordida y embestida) para cuando llegue el combate.
+
 ## v5 — La gasolinera cobra vida
 - El metal ahora tiene **placas con remaches y rayones**, y las plataformas tienen **bordes de neón**.
 - La **nave** tiene cabina brillante, alas, aleta y dos motores encendidos.

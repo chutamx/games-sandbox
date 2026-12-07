@@ -17,8 +17,12 @@ momento; los otros dos te siguen solos. Un anillo de luz bajo sus pies marca a q
 - **T-Rex Galáctico:** el líder. Su piel es un cielo estrellado con nebulosas violetas y azules que
   se mueven y estrellas que parpadean, con un borde de luz alrededor. Velocidad media.
 - **Velociraptor:** el más rápido del equipo y el que salta más alto. Su debilidad: **el agua lo
-  frena mucho**.
-- **Triceratops:** grande y fuerte, el más lento.
+  frena mucho**. Tiene escamas color café anaranjado.
+- **Triceratops:** grande y fuerte, el más lento. Verde, con su gola y sus tres cuernos.
+
+Los tres son **dinosaurios de verdad en 3D**: caminan, corren y saltan moviendo las patas y la cola,
+y se quedan respirando cuando no se mueven. El Velociraptor y el Triceratops ya tienen animaciones
+de ataque (mordida y embestida) que se usarán cuando llegue el combate.
 
 ## Reglas de juego
 - Las plataformas de metal flotan sobre el océano. Si te caes al agua, puedes saltar para volver a subir.

@@ -61,6 +61,10 @@
     "trexGalactico": {
       "name": "T-Rex Galáctico",
       "role": "player",
+      "model": "assets/trex.glb",
+      "modelTransform": {
+        "rotationY": 3.1416
+      },
       "shape": {
         "primitive": "capsule",
         "size": [
@@ -82,6 +86,7 @@
     "velociraptor": {
       "name": "Velociraptor",
       "role": "player",
+      "model": "assets/velociraptor.glb",
       "shape": {
         "primitive": "capsule",
         "size": [
@@ -105,12 +110,16 @@
     "triceratops": {
       "name": "Triceratops",
       "role": "player",
+      "model": "assets/triceratops.glb",
+      "modelTransform": {
+        "rotationY": 2.025
+      },
       "shape": {
         "primitive": "box",
         "size": [
           2.0,
           1.8,
-          2.8
+          3.4
         ],
         "color": "#36a37c"
       },

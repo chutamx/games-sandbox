@@ -8,12 +8,32 @@ export default defineGame(({ blueprint, world, input, events, audio, ui, onUpdat
   const tuning = blueprint.tuning;
   const squad = world.party;
 
-  // Goal: any dino of the squad reaches the gas pump.
-  for (const member of squad) {
-    world.onTouch(member.kind, 'pump', () => {
-      audio.play('arrive');
-      events.emit('reachedStation');
-    });
+  // Goal: refuel the ship. While any dino stands on the fuel pad, fuel rises at the pad's rate.
+  const onPad = new Set<Entity>();
+  let fuel = 0;
+  let wasFueling = false;
+  world.onZone('fuelPad', {
+    enter(entity) {
+      if (squad.includes(entity)) onPad.add(entity);
+    },
+    exit(entity) {
+      onPad.delete(entity);
+    },
+  });
+  const fuelRate = blueprint.zones.fuelPad!.params.fuelPerSecond ?? 1;
+
+  function updateFuel(dt: number) {
+    const fueling = onPad.size > 0 && fuel < 100;
+    if (fueling && !wasFueling) audio.play('arrive');
+    wasFueling = fueling;
+    if (fueling) {
+      fuel = Math.min(100, fuel + fuelRate * dt);
+      if (fuel >= 100) {
+        audio.play('fuelFull');
+        events.emit('fuelFull');
+      }
+    }
+    ui.meter('fuel', `⛽ Gasolina galáctica ${Math.floor(fuel)} %${fueling ? ' ⬆' : ''}`, fuel / 100, '#ff3df0');
   }
 
   // Rule: water slows down the dinos tagged 'slowInWater' (the Velociraptor), by the ocean's speedMultiplier.
@@ -68,7 +88,8 @@ export default defineGame(({ blueprint, world, input, events, audio, ui, onUpdat
     }
   }
 
-  onUpdate(() => {
+  onUpdate((dt) => {
+    updateFuel(dt);
     if (input.pressed('switchNext')) switchTo(squad[(squad.indexOf(world.player) + 1) % squad.length]);
     if (input.pressed('switchPrev')) switchTo(squad[(squad.indexOf(world.player) + squad.length - 1) % squad.length]);
     if (input.pressed('pickTrex')) switchTo(squad[0]);
@@ -83,6 +104,7 @@ export default defineGame(({ blueprint, world, input, events, audio, ui, onUpdat
     squad.filter((m) => m !== hero).forEach((companion, slot) => follow(companion, slot));
   });
 
-  ui.set('goal', '⛽ Llega a la gasolinera espacial');
+  ui.set('goal', '🚀 ¡La nave se quedó sin gasolina! Lleva un dino a la plataforma rosa');
+  updateFuel(0);
   showActive();
 });

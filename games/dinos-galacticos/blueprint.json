@@ -746,6 +746,16 @@
       "params": {
         "speedMultiplier": 0.45
       }
+    },
+    "fuelPad": {
+      "name": "Plataforma de carga",
+      "look": {
+        "color": "#ff3df0",
+        "opacity": 0.3
+      },
+      "params": {
+        "fuelPerSecond": 4
+      }
     }
   },
   "sounds": {
@@ -775,6 +785,15 @@
         "duration": 0.25
       },
       "volume": 0.45
+    },
+    "fuelFull": {
+      "synth": {
+        "wave": "triangle",
+        "freq": 440,
+        "slideTo": 1760,
+        "duration": 0.8
+      },
+      "volume": 0.5
     }
   },
   "scenes": [
@@ -871,6 +890,19 @@
             60,
             0.8,
             60
+          ]
+        },
+        {
+          "zone": "fuelPad",
+          "at": [
+            0,
+            1.15,
+            -6.3
+          ],
+          "size": [
+            4,
+            0.3,
+            3
           ]
         }
       ],
@@ -1230,8 +1262,8 @@
     "win": [
       {
         "type": "event",
-        "event": "reachedStation",
-        "description": "¡Llegaste a la gasolinera espacial!"
+        "event": "fuelFull",
+        "description": "¡La nave tiene 100 % de gasolina galáctica!"
       }
     ]
   }

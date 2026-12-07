@@ -25,6 +25,9 @@ y se quedan respirando cuando no se mueven. El Velociraptor y el Triceratops ya 
 de ataque (mordida y embestida) que se usarán cuando llegue el combate.
 
 ## Reglas de juego
+- **La nave se quedó sin gasolina galáctica.** Para recargarla, lleva a cualquier dino a la
+  **plataforma rosa** frente a la manguera. Mientras haya un dino ahí, la gasolina sube (unos 4 % por
+  segundo). Si se va, la carga se detiene. Arriba a la izquierda se ve la barra de gasolina.
 - Las plataformas de metal flotan sobre el océano. Si te caes al agua, puedes saltar para volver a subir.
 - **El agua ralentiza al Velociraptor:** dentro del agua pierde más de la mitad de su velocidad
   (va al 45 %). Al T-Rex y al Triceratops el agua no los frena.
@@ -48,7 +51,7 @@ de ataque (mordida y embestida) que se usarán cuando llegue el combate.
      y salpican.
 
 ## Victoria y derrota
-- **Ganas** cuando cualquiera de los tres dinos llega a la manguera de la gasolinera espacial.
+- **Ganas** cuando la gasolina galáctica llega al **100 %**.
 
 ## Controles
 | Acción | Teclado | Control |

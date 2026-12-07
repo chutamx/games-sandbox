@@ -2,6 +2,11 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v7 — ¡Sin gasolina galáctica!
+- La nave se quedó sin gasolina. Lleva a cualquier dino a la **plataforma rosa** frente a la
+  manguera y la gasolina empieza a subir. Si se va, se detiene.
+- Arriba hay una **barra de gasolina**. Ahora ganas cuando llega al **100 %**.
+
 ## v6 — ¡Dinosaurios de verdad!
 - El **T-Rex Galáctico** ya es un T-Rex de verdad, con su piel de galaxia.
 - El **Velociraptor** y el **Triceratops** son dinosaurios 3D que **caminan, corren y saltan**

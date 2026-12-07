@@ -6,6 +6,12 @@ export interface Ui {
    * in `color`. Shares the line order with `set`; `set(key, null)` removes it.
    */
   meter(key: string, label: string, value: number, color?: string): void;
+  /**
+   * A character speaks: a box at the bottom with the speaker's name (in `color`) and the line.
+   * Lines queue up and show one after another; each lasts `seconds` of play (default: by length).
+   * The promise resolves when the line has been shown, so `await ui.say(...)` chains a conversation.
+   */
+  say(speaker: string, text: string, options?: { seconds?: number; color?: string }): Promise<void>;
   /** Big centered message. Pass `null` to hide. */
   banner(title: string | null, subtitle?: string): void;
   /** Short message that fades out after `seconds`. */
@@ -21,6 +27,9 @@ const CSS = `
 .gs-meter{display:flex;align-items:center;gap:10px}
 .gs-meter-bar{width:180px;height:14px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
 .gs-meter-fill{height:100%;border-radius:8px;transition:width .15s linear}
+.gs-say{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);min-width:min(520px,80vw);max-width:86vw;padding:14px 20px;border-radius:16px;background:rgba(12,8,40,.78);box-shadow:0 0 0 2px rgba(255,255,255,.15),0 8px 30px rgba(0,0,0,.4);display:none}
+.gs-say b{display:block;font-size:18px;margin-bottom:4px}
+.gs-say span{font-size:24px;font-weight:700;line-height:1.3}
 .gs-toast{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);font-size:24px;font-weight:700;transition:opacity .4s}
 `;
 
@@ -29,6 +38,9 @@ export class UiLayer implements Ui {
   private hud: HTMLDivElement;
   private bannerEl: HTMLDivElement;
   private lines = new Map<string, HTMLDivElement>();
+  private sayEl: HTMLDivElement;
+  private queue: { speaker: string; text: string; seconds: number; color: string; done: () => void }[] = [];
+  private sayLeft = 0;
 
   constructor(container: HTMLElement) {
     if (!document.getElementById('gs-ui-style')) {
@@ -43,7 +55,9 @@ export class UiLayer implements Ui {
     this.hud.className = 'gs-hud';
     this.bannerEl = document.createElement('div');
     this.bannerEl.className = 'gs-banner';
-    this.root.append(this.hud, this.bannerEl);
+    this.sayEl = document.createElement('div');
+    this.sayEl.className = 'gs-say';
+    this.root.append(this.hud, this.sayEl, this.bannerEl);
     container.appendChild(this.root);
   }
 
@@ -90,6 +104,39 @@ export class UiLayer implements Ui {
     }
   }
 
+  say(speaker: string, text: string, options: { seconds?: number; color?: string } = {}): Promise<void> {
+    return new Promise((done) => {
+      const seconds = options.seconds ?? Math.max(2, 1.2 + text.length * 0.06);
+      this.queue.push({ speaker, text, seconds, color: options.color ?? '#ffd23f', done });
+      if (this.queue.length === 1) this.showLine();
+    });
+  }
+
+  private showLine() {
+    const line = this.queue[0];
+    if (!line) {
+      this.sayEl.style.display = 'none';
+      return;
+    }
+    const name = document.createElement('b');
+    name.textContent = line.speaker;
+    name.style.color = line.color;
+    const words = document.createElement('span');
+    words.textContent = line.text;
+    this.sayEl.replaceChildren(name, words);
+    this.sayEl.style.display = 'block';
+    this.sayLeft = line.seconds;
+  }
+
+  /** Advance dialogue time (called by the runtime while playing). */
+  update(dt: number): void {
+    if (!this.queue.length) return;
+    this.sayLeft -= dt;
+    if (this.sayLeft > 0) return;
+    this.queue.shift()!.done();
+    this.showLine();
+  }
+
   banner(title: string | null, subtitle?: string): void {
     if (title === null) {
       this.bannerEl.style.display = 'none';
@@ -117,6 +164,8 @@ export class UiLayer implements Ui {
   }
 
   clearHud(): void {
+    this.queue = [];
+    this.showLine();
     this.hud.replaceChildren();
     this.lines.clear();
     this.banner(null);

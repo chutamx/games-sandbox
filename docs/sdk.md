@@ -101,6 +101,9 @@ las metas `type: "event"` del blueprint se cumplen cuando `count(event) >= count
 ## `ui`
 `set(key, text | null)` para líneas del HUD (arriba a la izquierda, en orden de creación).
 `meter(key, label, value, color?)` dibuja una barra en el HUD (gasolina, oxígeno, vida), con `value` de 0 a 1.
+`say(speaker, text, { seconds?, color? })` hace hablar a un personaje: un cuadro abajo con su nombre y
+la frase. Las frases se encolan y la promesa se cumple al terminar, así que `await ui.say(...)`
+encadena una conversación. Se pausa con el juego.
 `banner(title | null, subtitle?)` para un mensaje centrado. `toast(text, seconds?)` para un mensaje breve.
 Los textos que muestra el propio runtime (título, pausa, ganar/perder) salen en `game.locale` (`es`/`en`).
 
@@ -112,6 +115,10 @@ Los textos que muestra el propio runtime (título, pausa, ganar/perder) salen en
 
 Dentro de la plataforma viaja al host por `postMessage` (ver `host-protocol.ts`); en desarrollo
 local usa `localStorage`. Todo es `async`.
+
+## `after(seconds, fn)`
+Ejecuta `fn` tras `seconds` de juego (se detiene en pausa). Devuelve una función para cancelarlo.
+Úsalo para secuencias (aparecer, hablar, atacar) en vez de contar el tiempo a mano.
 
 ## `onUpdate(fn)`
 `fn(dt)` en cada frame **solo mientras se juega**. `dt` en segundos, limitado a 1/20. La física

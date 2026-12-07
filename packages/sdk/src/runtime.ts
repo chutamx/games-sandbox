@@ -10,6 +10,7 @@ import { createStorage, notifyHost, type Storage } from './storage.ts';
 import { GameWorld, type World } from './world.ts';
 import { CameraRig } from './camera.ts';
 import { PostFx } from './post.ts';
+import { Timers } from './timers.ts';
 
 export type GameState = 'title' | 'playing' | 'paused' | 'won' | 'lost' | 'error';
 
@@ -54,6 +55,8 @@ export interface GameContext {
   readonly game: GameControl;
   /** Register per-frame logic. dt is in seconds (clamped to 1/20). Runs only while playing. */
   onUpdate(fn: (dt: number) => void): void;
+  /** Run `fn` after `seconds` of play (pauses with the game). Returns a cancel function. */
+  after(seconds: number, fn: () => void): () => void;
 }
 
 export type GameSetup = (ctx: GameContext) => void | Promise<void>;
@@ -124,6 +127,7 @@ class Session {
   readonly fx: FxSystem;
   readonly events = new EventBus();
   readonly updates: ((dt: number) => void)[] = [];
+  readonly timers = new Timers();
   readonly endHandlers: ((r: EndResult) => void | Promise<void>)[] = [];
   elapsed = 0;
 
@@ -265,6 +269,7 @@ export async function mountGame(game: GameModule, options: MountOptions): Promis
       storage,
       game: control,
       onUpdate: (fn) => session.updates.push(fn),
+      after: (seconds, fn) => session.timers.after(seconds, fn),
     };
     await game.setup(ctx);
   };
@@ -321,6 +326,8 @@ export async function mountGame(game: GameModule, options: MountOptions): Promis
       } else if (state === 'playing') {
         session.elapsed += dt;
         for (const fn of session.updates) fn(dt);
+        session.timers.update(dt);
+        ui.update(dt);
         session.world.step(dt);
         const win = bp.goals.win.find((g) => goalMet(g, session));
         if (win) end('won', win.description);

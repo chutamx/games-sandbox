@@ -60,6 +60,16 @@ export const Binding = z.string().refine(
   },
 );
 
+/**
+ * Standard animation names every game and every engine target agree on. A model's own clip names
+ * are mapped to these (automatically by name, or explicitly with `animations`).
+ */
+export const STANDARD_ANIMATIONS = [
+  'idle', 'walk', 'run', 'jump', 'fall', 'swim',
+  'attack_light', 'attack_heavy', 'special', 'hit', 'ko', 'celebrate',
+] as const;
+export const AnimationName = z.enum(STANDARD_ANIMATIONS);
+
 export const Shape = z.strictObject({
   primitive: z.enum(['box', 'sphere', 'capsule', 'cylinder', 'cone']),
   /** Width (x), height (y), depth (z) in meters. Spheres use x as diameter. */
@@ -80,6 +90,19 @@ export const EntityDef = z.strictObject({
   role: z.enum(['player', 'enemy', 'collectible', 'prop', 'npc']),
   /** Optional 3D model. When missing (or while loading) the shape is rendered instead. */
   model: assetPath(['glb', 'gltf']).optional(),
+  /**
+   * Fine-tuning of the model. It is auto-scaled to the shape's height first; then `scale`
+   * multiplies it, `rotationY` turns it (radians) so its front faces +Z, `offsetY` lifts it (m).
+   */
+  modelTransform: z
+    .strictObject({
+      scale: z.number().positive().default(1),
+      rotationY: z.number().default(0),
+      offsetY: z.number().default(0),
+    })
+    .optional(),
+  /** Map standard animation names to the model's clip names. Omitted ones are guessed by name. */
+  animations: z.partialRecord(AnimationName, z.string().min(1)).optional(),
   /** Visual fallback AND collision volume. */
   shape: Shape,
   physics: z
@@ -274,3 +297,4 @@ export type SoundDefinition = Blueprint['sounds'][string];
 export type SceneDefinition = Blueprint['scenes'][number];
 export type GoalDefinition = Blueprint['goals']['win'][number];
 export type CapabilityName = z.infer<typeof Capability>;
+export type StandardAnimation = z.infer<typeof AnimationName>;

@@ -4,13 +4,22 @@ import type { EntityDefinition } from '@games-sandbox/blueprint';
 type ShapeDef = EntityDefinition['shape'];
 
 const GALAXY_VERTEX = /* glsl */ `
+#include <common>
+#include <skinning_pars_vertex>
+uniform float uScale;
 varying vec3 vPos;
 varying vec3 vNormalW;
 varying vec3 vViewDir;
 void main() {
-  vPos = position;
-  vec4 world = modelMatrix * vec4(position, 1.0);
-  vNormalW = normalize(mat3(modelMatrix) * normal);
+  #include <beginnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  // Pattern lives in the bind pose (it sticks to the body while animating), measured in meters.
+  vPos = position * uScale;
+  vec4 world = modelMatrix * vec4(transformed, 1.0);
+  vNormalW = normalize(mat3(modelMatrix) * objectNormal);
   vViewDir = cameraPosition - world.xyz;
   gl_Position = projectionMatrix * viewMatrix * world;
 }
@@ -71,7 +80,11 @@ void main() {
 export class MaterialLibrary {
   private animated: THREE.ShaderMaterial[] = [];
 
-  create(shape: ShapeDef): THREE.Material {
+  /**
+   * @param metersPerUnit for models: how many meters one model unit is, so the galaxy pattern keeps
+   * the same density whatever the model's native scale.
+   */
+  create(shape: ShapeDef, metersPerUnit = 1): THREE.Material {
     switch (shape.finish) {
       case 'glow':
         return new THREE.MeshStandardMaterial({ color: shape.color, emissive: shape.color, emissiveIntensity: 1.1, roughness: 0.4 });
@@ -81,6 +94,7 @@ export class MaterialLibrary {
           fragmentShader: GALAXY_FRAGMENT,
           uniforms: {
             uTime: { value: 0 },
+            uScale: { value: metersPerUnit },
             uNebula: { value: new THREE.Color(shape.color) },
             uNebula2: { value: new THREE.Color('#2ad4ff') },
             uRim: { value: new THREE.Color('#c9a6ff') },

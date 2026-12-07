@@ -26,6 +26,18 @@ describe('blueprint v0.1', () => {
     expect(validateBlueprint(bp).ok).toBe(false);
   });
 
+  it('accepts model transforms and partial standard animation maps, rejecting unknown names', () => {
+    const bp = clone();
+    bp.entities.velociraptor.model = 'assets/raptor.glb';
+    bp.entities.velociraptor.modelTransform = { rotationY: 3.14 };
+    bp.entities.velociraptor.animations = { run: 'Armature|Run', attack_light: 'Bite' };
+    const r = validateBlueprint(bp);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.blueprint.entities.velociraptor!.modelTransform).toEqual({ scale: 1, rotationY: 3.14, offsetY: 0 });
+    bp.entities.velociraptor.animations = { sprint: 'Run' };
+    expect(validateBlueprint(bp).ok).toBe(false);
+  });
+
   it('rejects references to unknown entities with a readable path', () => {
     const bp = clone();
     bp.scenes[0].placements.push({ entity: 'rok', at: [0, 0, 0] });

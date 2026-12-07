@@ -35,6 +35,8 @@ Valida siempre con `npm run validate`. Los errores incluyen la ruta exacta y qu�
   "name": "T-Rex",                  // nombre humano (como en design.md)
   "role": "enemy",                  // player | enemy | collectible | prop | npc
   "model": "assets/trex.glb",       // opcional; si falta (o mientras carga) se dibuja la forma
+  "modelTransform": { "scale": 1, "rotationY": 0, "offsetY": 0 },  // opcional; ajusta el modelo a la forma
+  "animations": { "attack_light": "Bite", "run": "Gallop" },      // opcional; nombre estándar → clip del modelo
   "shape": { "primitive": "capsule", "size": [2.2, 3.6, 2.2], "color": "#3f6b35", "finish": "matte" },
   "physics": { "body": "dynamic", "mass": 50 },  // dynamic | kinematic | static | sensor
   "stats": { "speed": 6.5, "damage": 1 },        // números libres que lee el código
@@ -46,6 +48,12 @@ Valida siempre con `npm run validate`. Los errores incluyen la ruta exacta y qu�
   borde brillante; `color` tiñe la nebulosa). Un exportador a otro motor traduce cada intención a su propio material.
 - `shape` es a la vez el **visual de respaldo** y el **volumen de colisión**. `size` = ancho, alto, fondo
   (en la esfera, x es el diámetro de colisión y el visual se deforma con los tres valores: sirve para un huevo).
+- El modelo se escala para que su altura coincida con `shape.size[1]` (× `modelTransform.scale`).
+  `rotationY` (radianes, como en `placements`) gira el modelo para que su frente mire a +Z; `offsetY` (metros) lo sube o baja.
+- `animations` mapea los **nombres estándar** (`idle`, `walk`, `run`, `jump`, `fall`, `swim`,
+  `attack_light`, `attack_heavy`, `special`, `hit`, `ko`, `celebrate`) a los clips del archivo. Lo que
+  no se mapea se busca por nombre parecido. Así un modelo generado con IA o de otra fuente se enchufa
+  sin tocar código, y otro motor puede leer el mismo mapa.
 - Personajes (`player`, `enemy`, `npc`) sin modelo reciben ojos para que se vea hacia dónde miran.
 - `collectible` flota y gira solo. Lo normal es que use `"body": "sensor"`.
 

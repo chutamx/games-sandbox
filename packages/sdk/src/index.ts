@@ -18,4 +18,5 @@ export type { Events } from './events.ts';
 export type { Storage } from './storage.ts';
 export type { LeaderboardEntry } from './host-protocol.ts';
 export { Stats } from './stats.ts';
+export type { StandardAnimation } from './animation.ts';
 export type { Blueprint } from '@games-sandbox/blueprint';

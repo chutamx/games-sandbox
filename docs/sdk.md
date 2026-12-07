@@ -50,8 +50,16 @@ para leer números: `blueprint.tuning.sprintMultiplier`, `blueprint.zones.water.
 | `distanceTo(e \| p)` | Distancia **horizontal**. |
 | `directionTo(e \| p)` | Dirección horizontal normalizada `{ x, z }`. |
 | `flash(seconds)` | Parpadeo (por ejemplo, invencibilidad tras un golpe). |
+| `playAnimation(name, loop?)` | Reproduce una animación con nombre estándar (`attack_light`, `special`, `hit`, `celebrate`…). Las de un solo golpe vuelven solas a la locomoción. Devuelve `false` si el modelo no la tiene. |
+| `setPose(name \| null)` | Fija una animación en bucle encima de la locomoción (por ejemplo, `swim` mientras está en el agua, `ko` al perder). `null` la quita. |
 | `destroy()` | Elimina la entidad (se aplica al final del paso de física). |
 | `alive` | `false` después de `destroy()`. |
+
+**Animación automática.** Caminar, correr, saltar y caer se eligen solos según la velocidad y si toca
+el suelo; el código solo pide las acciones (`playAnimation`). Nombres estándar: `idle`, `walk`, `run`,
+`jump`, `fall`, `swim`, `attack_light`, `attack_heavy`, `special`, `hit`, `ko`, `celebrate`. Los clips
+del modelo se asignan por `animations` en el blueprint, luego por nombre parecido y luego por respaldo.
+Los personajes sin modelo reciben una animación procedural (rebote, estirarse al saltar, embestida al atacar).
 
 Los multiplicadores con la misma `key` **se reemplazan** (no se acumulan): entrar dos veces al agua no
 reduce la velocidad dos veces.
@@ -115,6 +123,6 @@ avanza a 60 Hz fijos después de los `onUpdate`.
 `eventCount(name)`. Abre `?autostart` para saltar la pantalla de título.
 
 ## Lo que el SDK v0.1 todavía NO tiene (candidatos a v0.2)
-Animaciones de modelos, varias escenas con transición, colisión contra mapas `.glb`, proyectiles,
+Varias escenas con transición, colisión contra mapas `.glb`, proyectiles,
 música de fondo con loop, diálogos, cámara orbitable. Si un cambio pedido los necesita, se anota en
 `docs/experiments/` y se amplía el SDK en un commit aparte. No se esquiva importando el motor.

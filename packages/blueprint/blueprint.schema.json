@@ -154,6 +154,49 @@
             "type": "string",
             "pattern": "^assets\\/[a-zA-Z0-9_\\-/]+\\.(glb|gltf)$"
           },
+          "modelTransform": {
+            "type": "object",
+            "properties": {
+              "scale": {
+                "default": 1,
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "rotationY": {
+                "default": 0,
+                "type": "number"
+              },
+              "offsetY": {
+                "default": 0,
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          },
+          "animations": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "idle",
+                "walk",
+                "run",
+                "jump",
+                "fall",
+                "swim",
+                "attack_light",
+                "attack_heavy",
+                "special",
+                "hit",
+                "ko",
+                "celebrate"
+              ]
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
           "shape": {
             "type": "object",
             "properties": {

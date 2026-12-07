@@ -162,7 +162,7 @@ export async function mountGame(game: GameModule, options: MountOptions): Promis
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.domElement.style.display = 'block';
   container.prepend(renderer.domElement);
@@ -281,14 +281,16 @@ export async function mountGame(game: GameModule, options: MountOptions): Promis
   }
   notifyHost('ready');
 
-  const clock = new THREE.Clock();
+  const timer = new THREE.Timer();
+  timer.connect(document);
   let raf = 0;
   let fpsAcc = 0, fpsFrames = 0;
   let restarting = false;
 
   const frame = () => {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(clock.getDelta(), 1 / 20);
+    timer.update();
+    const dt = Math.min(timer.getDelta(), 1 / 20);
     input.beginFrame();
     const startPressed = input.anyPressed(START_BINDINGS) || clickedStart;
     clickedStart = false;

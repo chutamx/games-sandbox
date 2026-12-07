@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import type { Blueprint, EntityDefinition, SceneDefinition, ZoneDefinition } from '@games-sandbox/blueprint';
 import { Stats } from './stats.ts';
 import { createRng } from './rng.ts';
 import { MaterialLibrary } from './materials.ts';
+import { ClipAnimator, ProceduralAnimator, locomotionState, type Animator, type StandardAnimation } from './animation.ts';
 import type { PositionLike } from './fx.ts';
 
 type Rapier = typeof RAPIER_NS;
@@ -38,6 +40,13 @@ export interface Entity {
   directionTo(other: Entity | PositionLike): { x: number; z: number };
   /** Blink the visual for a while (e.g. invulnerability after a hit). */
   flash(seconds: number): void;
+  /**
+   * Play a standard animation (attack_light, hit, celebrate…). One-shots return to the automatic
+   * locomotion (idle / walk / run / jump / fall) by themselves. Returns its duration in seconds.
+   */
+  playAnimation(name: StandardAnimation, loop?: boolean): number;
+  /** Hold an animation until cleared with null (e.g. 'swim' while in water, 'ko' when defeated). */
+  setPose(name: StandardAnimation | null): void;
   destroy(): void;
 }
 
@@ -92,7 +101,10 @@ class EntityImpl implements Entity {
   readonly object = new THREE.Group();
   readonly halfHeight: number;
   alive = true;
+  animator: Animator | null = null;
   private visual = new THREE.Group();
+  /** Child of `visual` moved by the animator (procedural squash/bob), so facing stays separate. */
+  private animRoot = new THREE.Group();
   private stunTime = 0;
   private flashTime = 0;
   private facing = 0;
@@ -112,6 +124,11 @@ class EntityImpl implements Entity {
     this.stats = new Stats(def.stats);
     this.halfHeight = halfHeightOf(def.shape, scale);
     this.object.add(this.visual);
+    this.visual.add(this.animRoot);
+  }
+
+  get isCharacter(): boolean {
+    return CHARACTER_ROLES.has(this.def.role);
   }
 
   get role() {
@@ -137,7 +154,23 @@ class EntityImpl implements Entity {
   }
 
   get visualRoot(): THREE.Group {
-    return this.visual;
+    return this.animRoot;
+  }
+
+  setAnimator(animator: Animator): void {
+    this.animator?.dispose();
+    this.animRoot.position.set(0, 0, 0);
+    this.animRoot.rotation.set(0, 0, 0);
+    this.animRoot.scale.set(1, 1, 1);
+    this.animator = animator;
+  }
+
+  playAnimation(name: StandardAnimation, loop?: boolean): number {
+    return this.animator?.play(name, loop) ?? 0;
+  }
+
+  setPose(name: StandardAnimation | null): void {
+    this.animator?.setPose(name);
   }
 
   setPosition(p: PositionLike): void {
@@ -208,6 +241,14 @@ class EntityImpl implements Entity {
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       this.facing += diff * Math.min(1, dt * 12);
       this.visual.rotation.y = this.facing;
+    }
+
+    if (this.animator) {
+      const v = this.body.linvel();
+      const speed = Math.hypot(v.x, v.z);
+      const grounded = this.isCharacter ? this.grounded : true;
+      const runThreshold = Math.max(2.5, this.stats.getBase('speed') * 0.55);
+      this.animator.update(dt, locomotionState({ speed, runThreshold, grounded, verticalSpeed: v.y }), speed);
     }
 
     if (this.flashTime > 0) {
@@ -460,6 +501,7 @@ export class GameWorld implements World {
     primitive.add(shapeMesh(def.shape, scale, this.materials));
     if (CHARACTER_ROLES.has(def.role)) primitive.add(eyes(def.shape, scale));
     entity.visualRoot.add(primitive);
+    if (entity.isCharacter) entity.setAnimator(new ProceduralAnimator(entity.visualRoot, halfHeightOf(def.shape, scale) * 2));
     if (def.model) this.attachModel(entity, def, primitive, scale);
 
     entity.object.position.set(at.x, at.y, at.z);
@@ -479,18 +521,28 @@ export class GameWorld implements World {
     this.loadModel(def.model!).then(
       (gltf) => {
         if (!entity.alive) return;
-        const model = gltf.scene.clone(true);
-        const box = new THREE.Box3().setFromObject(model);
+        const t = def.modelTransform ?? { scale: 1, rotationY: 0, offsetY: 0 };
+        const model = cloneSkinned(gltf.scene);
+        const holder = new THREE.Group();
+        holder.add(model);
+        model.rotation.y = t.rotationY;
+        model.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(model, true);
         const size = box.getSize(new THREE.Vector3());
         const targetH = halfHeightOf(def.shape, scale) * 2;
-        const k = size.y > 0 ? targetH / size.y : 1;
-        model.scale.setScalar(k);
-        model.position.y = -box.min.y * k - targetH / 2;
+        const k = (size.y > 0 ? targetH / size.y : 1) * t.scale;
+        holder.scale.setScalar(k);
+        holder.position.y = -box.min.y * k - targetH / 2 + t.offsetY;
         model.traverse((o) => {
-          if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
+          const mesh = o as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.castShadow = mesh.receiveShadow = true;
+          mesh.frustumCulled = false; // skinned bounds are unreliable while animating
+          if (def.shape.finish !== 'matte') mesh.material = this.materials.create(def.shape, k);
         });
         primitive.visible = false;
-        entity.visualRoot.add(model);
+        entity.visualRoot.add(holder);
+        if (gltf.animations.length) entity.setAnimator(new ClipAnimator(model, gltf.animations, def.animations));
       },
       (err) => console.warn(`[gs] could not load model ${def.model} for '${entity.kind}', using its shape:`, err),
     );

@@ -42,6 +42,11 @@ de ataque (mordida y embestida) que se usarán cuando llegue el combate.
   agua alrededor de la gasolinera en **oleadas**: 2 Espinosaurios al 30 %, 3 al 55 % y 4 al 80 %.
   Atacan al dino que tengan más cerca. La gasolina sigue subiendo mientras haya un dino en la
   plataforma rosa, así que hay que defenderla.
+- **¡Atrapan al Velociraptor!** Al llegar la gasolina al **50 %**, un Espinosaurio más fuerte (el
+  doble de vida) sale del agua junto a la gasolinera, **atrapa al Velociraptor y lo arrastra al
+  fondo**. El Velociraptor no puede moverse y aparece la barra de **aire** que se va acabando
+  (25 segundos). Para soltarlo hay que vencer al Espinosaurio que lo sujeta. Si el aire se acaba,
+  pierdes. Si lo controlabas, pasas solo a otro dino.
 - **Pelear:** cada dino tiene su golpe (tecla J o botón X):
   - **T-Rex Galáctico — Mordida:** golpe fuerte a media distancia.
   - **Velociraptor — Patadas:** golpes rápidos y cortos, uno tras otro.
@@ -77,6 +82,7 @@ de ataque (mordida y embestida) que se usarán cuando llegue el combate.
 ## Victoria y derrota
 - **Ganas** cuando la gasolina galáctica llega al **100 %**.
 - **Pierdes** si los tres dinos están desmayados al mismo tiempo.
+- **Pierdes** si al Velociraptor se le acaba el aire en el fondo del agua.
 
 ## Controles
 | Acción | Teclado | Control |

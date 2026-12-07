@@ -2,6 +2,14 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v11 — ¡Atrapan al Velociraptor!
+- Al **50 %** de gasolina, un Espinosaurio más fuerte (el doble de vida) **agarra al Velociraptor**
+  y lo arrastra al fondo del agua. "¡Ayuda! ¡No puedo respirar!"
+- Aparece la barra de **aire del Velociraptor**: tienes 25 segundos para rescatarlo.
+- Si derrotas al Espinosaurio que lo tiene, el Velociraptor sale de un salto: "¡Gracias, amigos!"
+- Si se le acaba el aire, pierdes. Si estabas jugando con el Velociraptor, pasas a otro dino.
+- Cuando salen dos avisos al mismo tiempo, ahora se ven uno debajo del otro.
+
 ## v10 — ¡Oleadas de Espinosaurios!
 - Al **30 %** de gasolina, los Espinosaurios salen del agua alrededor de la gasolinera en
   **oleadas**: 2, luego 3 (al 55 %) y luego 4 (al 80 %). "¡Ahí están los ladrones! ¡A ellos!"

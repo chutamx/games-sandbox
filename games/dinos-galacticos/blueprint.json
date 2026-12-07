@@ -75,7 +75,12 @@
     "waveGrowth": 1,
     "waveCenterX": 0,
     "waveCenterZ": -8,
-    "waveRadius": 15
+    "waveRadius": 15,
+    "grabAt": 50,
+    "grabX": -10.5,
+    "grabZ": -9,
+    "grabberHp": 16,
+    "oxygenSeconds": 25
   },
   "entities": {
     "trexGalactico": {
@@ -910,6 +915,15 @@
         "duration": 1.2
       },
       "volume": 0.5
+    },
+    "bubbles": {
+      "synth": {
+        "wave": "sine",
+        "freq": 700,
+        "slideTo": 300,
+        "duration": 0.3
+      },
+      "volume": 0.35
     }
   },
   "scenes": [
@@ -1387,6 +1401,11 @@
         "type": "event",
         "event": "squadDown",
         "description": "Los tres dinos quedaron desmayados."
+      },
+      {
+        "type": "event",
+        "event": "raptorDrowned",
+        "description": "Al Velociraptor se le acabó el aire en el fondo del agua."
       }
     ]
   }

@@ -13,6 +13,8 @@ interface Fighter {
   /** Last direction it faced while moving (attacks go this way). */
   face: { x: number; z: number };
   ko: boolean;
+  /** Held under water by a Spinosaurus (B8). */
+  trapped: boolean;
   /** Enemies only: it fights (false while talking or after being defeated). */
   fighting: boolean;
   onDefeat?: () => void;
@@ -28,13 +30,16 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     if (!e.data.fighter) {
       e.stats.set('hp', e.stats.get('maxHp'));
       e.data.fighter = {
-        cooldown: 0, charge: 0, charged: new Set(), face: { x: 0, z: -1 }, ko: false, fighting: e.role !== 'enemy',
+        cooldown: 0, charge: 0, charged: new Set(), face: { x: 0, z: -1 }, ko: false, trapped: false, fighting: e.role !== 'enemy',
       } satisfies Fighter;
     }
     return e.data.fighter as Fighter;
   };
-  const awake = () => squad.filter((m) => !fighter(m).ko);
+  const awake = () => squad.filter((m) => !fighter(m).ko && !fighter(m).trapped);
+  /** Enemies that move and attack on their own. */
   const enemies = () => world.find({ role: 'enemy' }).filter((e) => fighter(e).fighting);
+  /** Enemies that can still be hit (including one busy holding the Velociraptor). */
+  const foes = () => world.find({ role: 'enemy' }).filter((e) => e.stats.get('hp') > 0);
 
   // ------------------------------------------------------------------ fuel (B4)
   const onPad = new Set<Entity>();
@@ -60,6 +65,7 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     if (fueling) {
       fuel = Math.min(100, fuel + fuelRate * dt);
       checkWaves();
+      if (!grabbed && fuel >= num('grabAt', 50)) grabRaptor();
       if (fuel >= 100) {
         audio.play('fuelFull');
         events.emit('fuelFull');
@@ -150,6 +156,72 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     if (wave === 1) void ui.say('Espinosaurios', '¡Ahí están los ladrones! ¡A ellos!', { color: '#5fe0a8' });
   }
 
+  // ------------------------------------------------------------------ the Velociraptor is dragged under (B8)
+  let grabbed = false;
+  let hold: { raptor: Entity; grabber: Entity; air: number } | null = null;
+
+  function grabRaptor() {
+    grabbed = true;
+    const raptor = squad.find((m) => m.tags.includes('slowInWater'));
+    if (!raptor) return;
+    const spot = { x: num('grabX', -10), y: 0.9, z: num('grabZ', -9) };
+    const grabber = world.spawn('spinosaurus', { x: spot.x - 1.8, y: 1.6, z: spot.z });
+    grabber.stats.set('hp', num('grabberHp', 16));
+    grabber.stats.set('maxHp', num('grabberHp', 16));
+    const rf = fighter(raptor);
+    rf.trapped = true;
+    rf.charge = 0;
+    raptor.setPose('ko');
+    if (raptor === world.player) switchTo(awake()[0]);
+    hold = { raptor, grabber, air: num('oxygenSeconds', 25) };
+    fighter(grabber).onDefeat = () => releaseRaptor(true);
+    fx.burst(spot, '#d8f7ff', 50);
+    fx.shake(0.6, 0.8);
+    audio.play('splash');
+    audio.play('roar');
+    ui.toast('😱 ¡Un Espinosaurio arrastró al Velociraptor al fondo del agua!', 3);
+    void ui.say(raptor.name, '¡Ayuda! ¡No puedo respirar!', { color: '#ff9a3c', seconds: 2.2 });
+  }
+
+  function updateHold(dt: number) {
+    if (!hold) return;
+    const { raptor, grabber } = hold;
+    const spot = { x: num('grabX', -10), y: 0.9, z: num('grabZ', -9) };
+    raptor.setPosition(spot);
+    if (grabber.alive && grabber.stats.get('hp') > 0) {
+      grabber.setPosition({ x: spot.x - 1.8, y: 1.6, z: spot.z });
+      grabber.lookAt(raptor);
+    }
+    const before = Math.ceil(hold.air);
+    hold.air = Math.max(0, hold.air - dt);
+    if (Math.ceil(hold.air) !== before && Math.ceil(hold.air) % 5 === 0) audio.play('bubbles');
+    ui.meter('air', `🫧 Aire del Velociraptor ${Math.ceil(hold.air)} s`, hold.air / num('oxygenSeconds', 25), '#7fe9ff');
+    if (hold.air <= 0) {
+      hold = null;
+      events.emit('raptorDrowned');
+    }
+  }
+
+  function releaseRaptor(saved: boolean) {
+    if (!hold) return;
+    const { raptor, grabber } = hold;
+    hold = null;
+    const rf = fighter(raptor);
+    rf.trapped = false;
+    raptor.setPose(null);
+    raptor.setPosition({ x: num('grabX', -10) + 2, y: 2, z: num('grabZ', -9) });
+    raptor.jump(raptor.stats.get('jumpForce'));
+    ui.set('air', null);
+    if (grabber.alive) {
+      fx.burst(grabber.position, '#5fe0a8', 40);
+      after(0.4, () => grabber.destroy());
+    }
+    if (saved) {
+      events.emit('raptorSaved');
+      void ui.say(raptor.name, '¡Gracias, amigos! ¡Puedo respirar!', { color: '#ff9a3c', seconds: 2 });
+    }
+  }
+
   // ------------------------------------------------------------------ combat (B6)
   function hit(attacker: Entity, target: Entity) {
     const t = fighter(target);
@@ -185,7 +257,7 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     }
   }
 
-  const targetsOf = (e: Entity) => (e.role === 'enemy' ? awake() : enemies());
+  const targetsOf = (e: Entity) => (e.role === 'enemy' ? awake() : foes());
 
   /** Charge: the Triceratops rushes forward and hits everything it meets once. */
   function updateCharge(e: Entity, dt: number) {
@@ -254,7 +326,7 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
 
   // ------------------------------------------------------------------ squad control (B2)
   function switchTo(member: Entity | undefined) {
-    if (!member || member === world.player || !member.alive || fighter(member).ko) return;
+    if (!member || member === world.player || !member.alive || fighter(member).ko || fighter(member).trapped) return;
     world.setPlayer(member);
     audio.play('switch');
     showActive();
@@ -268,7 +340,7 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
   function showHealth() {
     for (const m of squad) {
       const f = fighter(m);
-      const label = f.ko ? `💫 ${m.name}: desmayado` : `${m === world.player ? '▶ ' : ''}${m.name}`;
+      const label = f.trapped ? `🫧 ${m.name}: ¡atrapado!` : f.ko ? `💫 ${m.name}: desmayado` : `${m === world.player ? '▶ ' : ''}${m.name}`;
       ui.meter(`hp_${m.kind}`, label, f.ko ? 0 : m.stats.get('hp') / m.stats.get('maxHp'), HP_COLORS[m.kind]);
     }
   }
@@ -302,6 +374,7 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
   // ------------------------------------------------------------------ frame
   onUpdate((dt) => {
     updateFuel(dt);
+    updateHold(dt);
     for (const e of [...squad, ...world.find({ role: 'enemy' })]) {
       const f = fighter(e);
       f.cooldown = Math.max(0, f.cooldown - dt);
@@ -315,7 +388,7 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
 
     const hero = world.player;
     const hf = fighter(hero);
-    if (!hf.ko && !updateCharge(hero, dt)) {
+    if (!hf.ko && !hf.trapped && !updateCharge(hero, dt)) {
       const dir = input.direction('move');
       if (dir.x !== 0 || dir.z !== 0) hf.face = { x: dir.x, z: dir.z };
       hero.move(dir.x, dir.z, hero.stats.get('speed'));
@@ -327,9 +400,10 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
       .filter((m) => m !== hero)
       .forEach((companion, slot) => {
         const f = fighter(companion);
+        if (f.trapped) return;
         if (f.ko) return companion.move(0, 0, 0);
         if (updateCharge(companion, dt)) return;
-        const foe = nearest(companion, enemies(), num('companionAggroRange', 9));
+        const foe = nearest(companion, foes(), num('companionAggroRange', 9));
         if (foe) fightToward(companion, foe);
         else follow(companion, slot);
       });

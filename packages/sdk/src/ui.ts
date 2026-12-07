@@ -30,7 +30,8 @@ const CSS = `
 .gs-say{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);min-width:min(520px,80vw);max-width:86vw;padding:14px 20px;border-radius:16px;background:rgba(12,8,40,.78);box-shadow:0 0 0 2px rgba(255,255,255,.15),0 8px 30px rgba(0,0,0,.4);display:none}
 .gs-say b{display:block;font-size:18px;margin-bottom:4px}
 .gs-say span{font-size:24px;font-weight:700;line-height:1.3}
-.gs-toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:26px;font-weight:800;text-align:center;transition:opacity .4s}
+.gs-toasts{position:absolute;left:50%;top:18%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:min(720px,90vw)}
+.gs-toast{font-size:26px;font-weight:800;text-align:center;transition:opacity .4s}
 `;
 
 export class UiLayer implements Ui {
@@ -41,6 +42,8 @@ export class UiLayer implements Ui {
   private sayEl: HTMLDivElement;
   private queue: { speaker: string; text: string; seconds: number; color: string; done: () => void }[] = [];
   private sayLeft = 0;
+  /** Toasts stack here so two at once never overlap. */
+  private toasts: HTMLDivElement;
 
   constructor(container: HTMLElement) {
     if (!document.getElementById('gs-ui-style')) {
@@ -57,7 +60,9 @@ export class UiLayer implements Ui {
     this.bannerEl.className = 'gs-banner';
     this.sayEl = document.createElement('div');
     this.sayEl.className = 'gs-say';
-    this.root.append(this.hud, this.sayEl, this.bannerEl);
+    this.toasts = document.createElement('div');
+    this.toasts.className = 'gs-toasts';
+    this.root.append(this.hud, this.toasts, this.sayEl, this.bannerEl);
     container.appendChild(this.root);
   }
 
@@ -158,7 +163,7 @@ export class UiLayer implements Ui {
     const el = document.createElement('div');
     el.className = 'gs-toast';
     el.textContent = text;
-    this.root.appendChild(el);
+    this.toasts.appendChild(el);
     setTimeout(() => (el.style.opacity = '0'), seconds * 1000);
     setTimeout(() => el.remove(), seconds * 1000 + 500);
   }

@@ -41,6 +41,8 @@ def parse():
     p.add_argument('--textures', default=None, help='folder to relink missing images from (by file name)')
     p.add_argument('--swap', nargs='*', default=[], help='material swaps on every mesh, old=new')
     p.add_argument('--tint', default=None, help='#rrggbb multiplied into every base color')
+    p.add_argument('--decimate', type=float, default=None, help='keep this fraction of the polygons (e.g. 0.02 for sculpts)')
+    p.add_argument('--recolor', nargs='*', default=[], help='MESH=#rrggbb: replace a mesh material with a plain lit color')
     return p.parse_args(argv)
 
 
@@ -189,6 +191,32 @@ def generators(kind):
     }
 
 
+def hex_linear(h):
+    h = h.lstrip('#')
+    return [((int(h[i:i + 2], 16) / 255) ** 2.2) for i in (0, 2, 4)] + [1.0]
+
+
+def simplify_and_recolor(args):
+    """Heavy sculpts become game meshes (Decimate); procedural materials the web cannot carry become
+    plain lit colors. Modifiers are applied at export time (export_apply)."""
+    for o in bpy.data.objects:
+        if o.type != 'MESH':
+            continue
+        if args.decimate:
+            mod = o.modifiers.new('gs_decimate', 'DECIMATE')
+            mod.ratio = args.decimate
+    for pair in args.recolor:
+        name, color = pair.split('=')
+        o = bpy.data.objects[name]
+        m = bpy.data.materials.new(f'{name}_color')
+        m.use_nodes = True
+        bsdf = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+        bsdf.inputs['Base Color'].default_value = hex_linear(color)
+        bsdf.inputs['Roughness'].default_value = 0.7
+        o.data.materials.clear()
+        o.data.materials.append(m)
+
+
 def fix_materials(args):
     """Relink images by name, swap material variants, and turn unlit (emission-only) materials into
     regular lit ones with the same image, so they look right under the game's lights."""
@@ -209,9 +237,7 @@ def fix_materials(args):
                 slot.material = bpy.data.materials[swaps[slot.material.name]]
     tint = None
     if args.tint:
-        h = args.tint.lstrip('#')
-        # sRGB hex -> linear, as Blender stores colors.
-        tint = [((int(h[i:i + 2], 16) / 255) ** 2.2) for i in (0, 2, 4)] + [1.0]
+        tint = hex_linear(args.tint)  # sRGB hex -> linear, as Blender stores colors
     used = {s.material for o in bpy.data.objects if o.type == 'MESH' for s in o.material_slots if s.material}
     for m in used:
         if not m.use_nodes:
@@ -250,9 +276,10 @@ def main():
         if drop:
             bpy.data.objects.remove(o, do_unlink=True)
 
+    simplify_and_recolor(args)
     fix_materials(args)
     if args.kind == 'static':
-        bpy.ops.export_scene.gltf(filepath=args.dst, export_format='GLB', export_animations=False, export_yup=True)
+        bpy.ops.export_scene.gltf(filepath=args.dst, export_format='GLB', export_animations=False, export_yup=True, export_apply=True)
         print('exported static model')
         return
     arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
@@ -290,6 +317,7 @@ def main():
         export_animations=True,
         export_animation_mode='ACTIONS',
         export_yup=True,
+        export_apply=True,
     )
     # glTF front (+Z) is Blender -Y. Rotation about Y that turns the creature's forward to +Z.
     fx, fz = rig.fwd.x, -rig.fwd.y

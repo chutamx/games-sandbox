@@ -11,6 +11,8 @@ Converts a creature from a `.blend` into a `.glb`:
 - **generates the missing standard animations** (idle, walk, run, jump, attack_heavy, hit, celebrate)
   from the skeleton, for `--kind biped` or `--kind quadruped`; `--kind static` exports a model
   without a skeleton (the SDK animates it procedurally);
+- simplifies heavy sculpts (`--decimate 0.015`) and applies modifiers such as mirrors on export;
+- replaces procedural materials the web cannot carry with plain colors (`--recolor MESH=#rrggbb`);
 - prints the `modelTransform.rotationY` that makes the creature face +Z.
 
 ```bash

@@ -123,8 +123,12 @@ El cielo, la luz, el agua viva, las motitas y el brillo se declaran en el bluepr
 `scene.light`, `scene.effects`, `zones.*.look.style`) y el SDK los anima solo. Un juego no necesita
 código para tener un cielo espacial con planetas o un océano con olas.
 
+**Calidad automática.** Si el equipo no llega a 28 cuadros por segundo, el runtime baja la calidad
+un paso a la vez: primero la resolución en pantallas de alta densidad, luego el brillo (bloom) y
+luego la resolución otra vez. `__gs.quality` dice cuántos pasos bajó. La simulación no cambia.
+
 ## Depuración y playtests: `window.__gs`
-`state`, `frames`, `fps`, `entities`, `player`, `errors`, `inspect()`, `teleport(x, y, z)`,
+`state`, `frames`, `fps` (real, not the capped step), `quality`, `entities`, `player`, `errors`, `inspect()`, `teleport(x, y, z)`,
 `eventCount(name)`. Abre `?autostart` para saltar la pantalla de título.
 
 ## Lo que el SDK v0.1 todavía NO tiene (candidatos a v0.2)

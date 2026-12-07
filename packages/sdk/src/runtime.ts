@@ -89,6 +89,8 @@ export interface DebugInfo {
   state: GameState;
   frames: number;
   fps: number;
+  /** 0 = full visual quality; each step up means the runtime lowered it because the device was slow. */
+  quality: number;
   entities: number;
   player: { x: number; y: number; z: number } | null;
   errors: string[];
@@ -111,6 +113,9 @@ const TEXT = {
   es: { start: 'Pulsa Enter o Ⓐ para jugar', won: '¡Ganaste!', lost: 'Fin del juego', again: 'Pulsa Enter o Ⓐ para jugar otra vez', paused: 'Pausa', resume: 'Esc / Start para continuar', error: 'Algo se rompió', invalid: 'Blueprint inválido' },
 };
 const START_BINDINGS = ['Enter', 'PadA', 'PadStart'];
+/** Below this real frame rate the runtime lowers visual quality, one step at a time. */
+const MIN_FPS = 28;
+const WARMUP_FRAMES = 30;
 const PAUSE_BINDINGS = ['Escape', 'PadStart'];
 
 class Session {
@@ -138,7 +143,7 @@ export async function mountGame(game: GameModule, options: MountOptions): Promis
   const { container } = options;
   container.style.position ||= 'relative';
   const debug: DebugInfo = {
-    state: 'title', frames: 0, fps: 0, entities: 0, player: null, errors: [],
+    state: 'title', frames: 0, fps: 0, quality: 0, entities: 0, player: null, errors: [],
     inspect: () => session.world.find().map((e) => ({ id: e.id, kind: e.kind, role: e.role, ...e.position })),
     teleport: (x, y, z) => session.world.player.setPosition({ x, y, z }),
     eventCount: (event) => session.events.count(event),
@@ -287,13 +292,14 @@ export async function mountGame(game: GameModule, options: MountOptions): Promis
   const timer = new THREE.Timer();
   timer.connect(document);
   let raf = 0;
-  let fpsAcc = 0, fpsFrames = 0;
+  let fpsAcc = 0, fpsFrames = 0, slowWindows = 0;
   let restarting = false;
 
   const frame = () => {
     raf = requestAnimationFrame(frame);
     timer.update();
-    const dt = Math.min(timer.getDelta(), 1 / 20);
+    const rawDt = timer.getDelta();
+    const dt = Math.min(rawDt, 1 / 20);
     input.beginFrame();
     const startPressed = input.anyPressed(START_BINDINGS) || clickedStart;
     clickedStart = false;
@@ -332,12 +338,19 @@ export async function mountGame(game: GameModule, options: MountOptions): Promis
       post.render(session.scene, rig.camera);
     }
 
-    fpsAcc += dt;
+    // Real frame rate (not the capped simulation step) drives automatic quality.
+    fpsAcc += rawDt;
     fpsFrames++;
     if (fpsAcc >= 0.5) {
       debug.fps = Math.round(fpsFrames / fpsAcc);
       fpsAcc = 0;
       fpsFrames = 0;
+      slowWindows = debug.fps < MIN_FPS ? slowWindows + 1 : 0;
+      if (debug.frames > WARMUP_FRAMES && slowWindows >= 2 && post.degrade()) {
+        slowWindows = 0;
+        debug.quality = post.level;
+        resize();
+      }
     }
     debug.frames++;
     debug.state = state;

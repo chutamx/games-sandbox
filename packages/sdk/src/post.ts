@@ -35,6 +35,23 @@ export class PostFx {
     this.composer.addPass(new OutputPass());
   }
 
+  /** Quality level, from 0 (full) up. */
+  level = 0;
+
+  /**
+   * Lowers the cost one step when the device cannot keep up: first the resolution on high-density
+   * screens, then the bloom, then the resolution again. Returns false when there is nothing left to drop.
+   */
+  degrade(): boolean {
+    const pr = this.renderer.getPixelRatio();
+    if (pr > 1) this.renderer.setPixelRatio(1);
+    else if (this.bloom?.enabled) this.bloom.enabled = false;
+    else if (pr > 0.5) this.renderer.setPixelRatio(pr - 0.25);
+    else return false;
+    this.level++;
+    return true;
+  }
+
   setSize(width: number, height: number): void {
     this.composer?.setPixelRatio(this.renderer.getPixelRatio());
     this.composer?.setSize(width, height);

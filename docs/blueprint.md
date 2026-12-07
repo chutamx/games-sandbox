@@ -61,6 +61,11 @@ Valida siempre con `npm run validate`. Los errores incluyen la ruta exacta y qu�
 ```json
 { "name": "Agua", "look": { "color": "#2f80ed", "opacity": 0.55 }, "params": { "speedMultiplier": 0.5 } }
 ```
+`look.style`: `flat` (volumen translúcido, por defecto) o `water` (superficie viva: oleaje, ondas,
+espuma en las crestas, destellos del sol y reflejo del cielo). Con `water` también valen `deepColor`
+(color al mirar hacia abajo; por defecto, `color` oscurecido), `foamColor`, `waveHeight` (metros,
+solo visual: no mueve cuerpos), `waveSpeed` (1 = mar tranquilo) y `toHorizon` (la superficie sigue
+hasta el horizonte más allá del área jugable). La zona de detección no cambia.
 
 ### `SoundDef`
 ```json
@@ -72,12 +77,31 @@ Valida siempre con `npm run validate`. Los errores incluyen la ruta exacta y qu�
 |---|---|
 | `id`, `name?` | |
 | `ground` | `{ size: [ancho, fondo], color }`, centrado en el origen, con paredes invisibles en el borde. |
-| `sky` | `{ color, fog?: { near, far } }` |
+| `sky` | `{ color, fog?: { near, far }, style?, horizon?, stars?, nebula?, planets? }`. Ver abajo. |
+| `light` | Iluminación con ambiente. Por defecto, día soleado. Ver abajo. |
+| `effects` | `{ bloom?, motes?, vignette? }`: atmósfera de pantalla. Por defecto, ninguna. |
 | `map?` | `.glb` decorativo (en v0.1 no colisiona). |
 | `playerSpawn` | `[x, y, z]` |
 | `placements` | `[{ entity, at, rotationY?, scale? }]` para colocar cosas a mano. |
 | `scatter` | `[{ entity, count, area?: { min: [x, z], max: [x, z] }, seed }]`: aleatorio y reproducible. |
 | `zones` | `[{ zone, at, size }]`: cajas que usan un `ZoneDef`. |
+
+**Cielo (`sky`).** `style: "plain"` es un solo color (con `horizon`, un degradado). `style: "space"`
+es el espacio exterior: degradado de `horizon` a `color`, `stars` (cantidad, titilan), `nebula`
+(`{ colors: [1 a 3 colores], strength: 0..1 }`) y `planets` (hasta 8): `{ color, size, azimuth,
+elevation, rings?, glow? }`. `size` es el diámetro aparente en radianes (0.2 ≈ una luna grande);
+`azimuth` gira alrededor de Y desde -Z ("al frente" de la cámara por defecto) y `elevation` es la altura sobre el
+horizonte. `rings` es el color de los anillos. La niebla toma el color de `horizon` si existe.
+
+**Luz (`light`).** `{ sky, ground, ambient, sun, sunIntensity, sunAzimuth, sunElevation }`: la luz que
+llega del cielo y rebota del suelo, su fuerza, y la luz principal (sol, estrella o lámpara gigante)
+con su color, fuerza y dirección. Los planetas y el agua usan la misma dirección del sol.
+
+**Efectos (`effects`).** `bloom: { strength 0..3, radius 0..1, threshold 0..1 }` hace que lo brillante
+(acabado `glow`, piel `galaxy`, destellos) derrame luz alrededor; con `threshold` más bajo brillan más
+cosas. `motes: { count, color, size, height: [min, max] }` son motitas brillantes que flotan (polvo,
+esporas, plancton, chispas). `vignette` (0..1) oscurece las esquinas.
+Un exportador a otro motor traduce cada intención a su propio cielo, agua y posproceso.
 
 ### `GoalDef`
 ```jsonc

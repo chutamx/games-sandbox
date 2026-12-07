@@ -118,7 +118,22 @@ export const EntityDef = z.strictObject({
 
 export const ZoneDef = z.strictObject({
   name: z.string().optional(),
-  look: z.strictObject({ color: Color, opacity: z.number().min(0).max(1).default(0.5) }),
+  look: z.strictObject({
+    color: Color,
+    opacity: z.number().min(0).max(1).default(0.5),
+    /** 'flat' = plain translucent volume. 'water' = living surface: waves, foam, reflections. */
+    style: z.enum(['flat', 'water']).default('flat'),
+    /** water: color seen when looking straight down into it (defaults to a darker `color`). */
+    deepColor: Color.optional(),
+    /** water: color of the foam on wave crests. */
+    foamColor: Color.default('#e8f6ff'),
+    /** water: crest height in meters (visual only; does not move bodies). */
+    waveHeight: z.number().min(0).max(3).default(0.15),
+    /** water: how fast the waves travel (1 = calm sea). */
+    waveSpeed: z.number().min(0).max(5).default(1),
+    /** Visual only: the surface keeps going to the horizon beyond the playable area. */
+    toHorizon: z.boolean().default(false),
+  }),
   /** Tunable numbers for this kind of zone (e.g. speedMultiplier for water). */
   params: z.record(id, z.number()).default({}),
 });
@@ -145,10 +160,80 @@ export const SceneDef = z.strictObject({
   ground: z.strictObject({ size: Vec2, color: Color }),
   sky: z
     .strictObject({
+      /** Main sky color (the top of the sky when `horizon` is given). Fog uses `horizon` or this. */
       color: Color,
       fog: z.strictObject({ near: z.number().nonnegative(), far: z.number().positive() }).optional(),
+      /** 'plain' = one color. 'space' = outer space: gradient, stars, nebulae, planets. */
+      style: z.enum(['plain', 'space']).default('plain'),
+      /** Color near the horizon; the sky fades from it to `color`. */
+      horizon: Color.optional(),
+      /** space: how many stars (they twinkle). */
+      stars: z.number().int().min(0).max(20000).default(2500),
+      /** space: clouds of colored gas. 1 to 3 colors; strength 0..1. */
+      nebula: z
+        .strictObject({ colors: z.array(Color).min(1).max(3), strength: z.number().min(0).max(1).default(0.6) })
+        .optional(),
+      /** space: planets and moons painted on the sky (not reachable). */
+      planets: z
+        .array(
+          z.strictObject({
+            color: Color,
+            /** Apparent diameter, in radians (0.2 ≈ a big moon, 0.6 = huge). */
+            size: z.number().min(0.01).max(1.5),
+            /** Compass direction around Y (0 = toward -Z, i.e. "ahead" of the default camera). */
+            azimuth: z.number().default(0),
+            /** Height above the horizon. */
+            elevation: z.number().min(-0.2).max(1.5).default(0.4),
+            /** Rings around it, with this color. */
+            rings: Color.optional(),
+            /** Soft halo of light around it. */
+            glow: z.boolean().default(true),
+          }),
+        )
+        .max(8)
+        .default([]),
     })
-    .default({ color: '#87ceeb' }),
+    .default({ color: '#87ceeb', style: 'plain', stars: 2500, planets: [] }),
+  /** Mood lighting. Omit for a sunny day. */
+  light: z
+    .strictObject({
+      /** Light coming from the sky above and bounced from the ground below. */
+      sky: Color.default('#ffffff'),
+      ground: Color.default('#445533'),
+      ambient: z.number().min(0).max(5).default(1.4),
+      /** Main light (sun, star, big lamp): color, strength and where it comes from. */
+      sun: Color.default('#fff4e0'),
+      sunIntensity: z.number().min(0).max(10).default(2.2),
+      sunAzimuth: z.number().default(2.21),
+      sunElevation: z.number().min(0.05).max(1.57).default(0.95),
+    })
+    .default({ sky: '#ffffff', ground: '#445533', ambient: 1.4, sun: '#fff4e0', sunIntensity: 2.2, sunAzimuth: 2.21, sunElevation: 0.95 }),
+  /** Screen-wide atmosphere. Everything optional; omit for none. */
+  effects: z
+    .strictObject({
+      /** Bright and glowing things spill light around them. strength 0..3. */
+      bloom: z
+        .strictObject({
+          strength: z.number().min(0).max(3).default(0.8),
+          radius: z.number().min(0).max(1).default(0.4),
+          /** 0..1: how bright something must be to glow (lower = more things glow). */
+          threshold: z.number().min(0).max(1).default(0.75),
+        })
+        .optional(),
+      /** Tiny glowing specks floating in the air: dust, spores, sparks, plankton. */
+      motes: z
+        .strictObject({
+          count: z.number().int().min(1).max(5000).default(400),
+          color: Color.default('#bfe6ff'),
+          size: z.number().positive().max(1).default(0.12),
+          /** Height band (meters above the ground) where they float. */
+          height: Vec2.default([0.5, 12]),
+        })
+        .optional(),
+      /** Darkens the screen corners, 0..1. */
+      vignette: z.number().min(0).max(1).default(0),
+    })
+    .default({ vignette: 0 }),
   map: assetPath(['glb', 'gltf']).optional(),
   playerSpawn: Vec3,
   placements: z

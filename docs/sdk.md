@@ -118,6 +118,11 @@ avanza a 60 Hz fijos después de los `onUpdate`.
 
 ---
 
+## Ambiente (sin código)
+El cielo, la luz, el agua viva, las motitas y el brillo se declaran en el blueprint (`scene.sky`,
+`scene.light`, `scene.effects`, `zones.*.look.style`) y el SDK los anima solo. Un juego no necesita
+código para tener un cielo espacial con planetas o un océano con olas.
+
 ## Depuración y playtests: `window.__gs`
 `state`, `frames`, `fps`, `entities`, `player`, `errors`, `inspect()`, `teleport(x, y, z)`,
 `eventCount(name)`. Abre `?autostart` para saltar la pantalla de título.

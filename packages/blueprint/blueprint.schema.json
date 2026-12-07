@@ -325,6 +325,39 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "style": {
+                "default": "flat",
+                "type": "string",
+                "enum": [
+                  "flat",
+                  "water"
+                ]
+              },
+              "deepColor": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "foamColor": {
+                "default": "#e8f6ff",
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "waveHeight": {
+                "default": 0.15,
+                "type": "number",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "waveSpeed": {
+                "default": 1,
+                "type": "number",
+                "minimum": 0,
+                "maximum": 5
+              },
+              "toHorizon": {
+                "default": false,
+                "type": "boolean"
               }
             },
             "required": [
@@ -450,7 +483,10 @@
           },
           "sky": {
             "default": {
-              "color": "#87ceeb"
+              "color": "#87ceeb",
+              "style": "plain",
+              "stars": 2500,
+              "planets": []
             },
             "type": "object",
             "properties": {
@@ -475,11 +511,227 @@
                   "far"
                 ],
                 "additionalProperties": false
+              },
+              "style": {
+                "default": "plain",
+                "type": "string",
+                "enum": [
+                  "plain",
+                  "space"
+                ]
+              },
+              "horizon": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "stars": {
+                "default": 2500,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20000
+              },
+              "nebula": {
+                "type": "object",
+                "properties": {
+                  "colors": {
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    }
+                  },
+                  "strength": {
+                    "default": 0.6,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "colors"
+                ],
+                "additionalProperties": false
+              },
+              "planets": {
+                "default": [],
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    },
+                    "size": {
+                      "type": "number",
+                      "minimum": 0.01,
+                      "maximum": 1.5
+                    },
+                    "azimuth": {
+                      "default": 0,
+                      "type": "number"
+                    },
+                    "elevation": {
+                      "default": 0.4,
+                      "type": "number",
+                      "minimum": -0.2,
+                      "maximum": 1.5
+                    },
+                    "rings": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    },
+                    "glow": {
+                      "default": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "color",
+                    "size"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
               "color"
             ],
+            "additionalProperties": false
+          },
+          "light": {
+            "default": {
+              "sky": "#ffffff",
+              "ground": "#445533",
+              "ambient": 1.4,
+              "sun": "#fff4e0",
+              "sunIntensity": 2.2,
+              "sunAzimuth": 2.21,
+              "sunElevation": 0.95
+            },
+            "type": "object",
+            "properties": {
+              "sky": {
+                "default": "#ffffff",
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "ground": {
+                "default": "#445533",
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "ambient": {
+                "default": 1.4,
+                "type": "number",
+                "minimum": 0,
+                "maximum": 5
+              },
+              "sun": {
+                "default": "#fff4e0",
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "sunIntensity": {
+                "default": 2.2,
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "sunAzimuth": {
+                "default": 2.21,
+                "type": "number"
+              },
+              "sunElevation": {
+                "default": 0.95,
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 1.57
+              }
+            },
+            "additionalProperties": false
+          },
+          "effects": {
+            "default": {
+              "vignette": 0
+            },
+            "type": "object",
+            "properties": {
+              "bloom": {
+                "type": "object",
+                "properties": {
+                  "strength": {
+                    "default": 0.8,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "radius": {
+                    "default": 0.4,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "threshold": {
+                    "default": 0.75,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "motes": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "default": 400,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5000
+                  },
+                  "color": {
+                    "default": "#bfe6ff",
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "size": {
+                    "default": 0.12,
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  },
+                  "height": {
+                    "default": [
+                      0.5,
+                      12
+                    ],
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "additionalProperties": false
+              },
+              "vignette": {
+                "default": 0,
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
             "additionalProperties": false
           },
           "map": {

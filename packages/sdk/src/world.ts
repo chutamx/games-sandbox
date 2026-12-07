@@ -6,6 +6,7 @@ import type { Blueprint, EntityDefinition, SceneDefinition, ZoneDefinition } fro
 import { Stats } from './stats.ts';
 import { createRng } from './rng.ts';
 import { MaterialLibrary } from './materials.ts';
+import { buildLights, buildMotes, buildSky, buildWater, directionFrom, type Living } from './environment.ts';
 import { ClipAnimator, ProceduralAnimator, locomotionState, type Animator, type StandardAnimation } from './animation.ts';
 import type { PositionLike } from './fx.ts';
 
@@ -327,6 +328,8 @@ export class GameWorld implements World {
   private accumulator = 0;
   private loader = new GLTFLoader();
   private materials = new MaterialLibrary();
+  private living: Living[] = [];
+  private sunDir = new THREE.Vector3(0, 1, 0);
   readonly bounds: World['bounds'];
   player!: EntityImpl;
   party: EntityImpl[] = [];
@@ -338,6 +341,7 @@ export class GameWorld implements World {
     private bp: Blueprint,
     private sceneDef: SceneDefinition,
     private resolveAsset: (path: string) => string,
+    private pixelRatio = 1,
   ) {
     this.physics = new R.World({ x: 0, y: bp.tuning.gravity ?? -20, z: 0 });
     this.physics.timestep = 1 / 60;
@@ -358,19 +362,13 @@ export class GameWorld implements World {
   // ---------------------------------------------------------------- construction
 
   private buildEnvironment() {
-    const { ground, sky, map } = this.sceneDef;
+    const { ground, sky, map, light, effects } = this.sceneDef;
     const [gw, gd] = ground.size;
-    this.scene.background = new THREE.Color(sky.color);
-    if (sky.fog) this.scene.fog = new THREE.Fog(sky.color, sky.fog.near, sky.fog.far);
-
-    this.scene.add(new THREE.HemisphereLight('#ffffff', '#445533', 1.4));
-    const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
-    sun.position.set(20, 35, 15);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    const s = Math.max(gw, gd) / 2 + 5;
-    Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 120 });
-    this.scene.add(sun);
+    this.sunDir = directionFrom(light.sunAzimuth, light.sunElevation);
+    buildLights(this.scene, light, Math.max(gw, gd));
+    const skyLife = buildSky(this.scene, sky, this.sunDir, this.pixelRatio);
+    if (skyLife) this.living.push(skyLife);
+    if (effects.motes) this.living.push(buildMotes(this.scene, effects.motes, this.bounds, this.pixelRatio));
 
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), new THREE.MeshStandardMaterial({ color: ground.color, roughness: 1 }));
     plane.rotation.x = -Math.PI / 2;
@@ -439,13 +437,21 @@ export class GameWorld implements World {
   private addZone(id: string, def: ZoneDefinition, at: [number, number, number], size: [number, number, number]) {
     const [x, y, z] = at;
     const [w, h, d] = size;
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial({ color: def.look.color, transparent: true, opacity: def.look.opacity, depthWrite: false, roughness: 0.2 }),
-    );
-    mesh.position.set(x, y, z);
-    mesh.receiveShadow = true;
-    this.scene.add(mesh);
+    if (def.look.style === 'water') {
+      const sky = this.sceneDef.sky;
+      // What the water mirrors at grazing angles: the horizon, tinted by the first nebula color in space.
+      const reflect = new THREE.Color(sky.horizon ?? sky.color);
+      if (sky.style === 'space' && sky.nebula) reflect.lerp(new THREE.Color(sky.nebula.colors[0]), 0.3);
+      this.living.push(buildWater(this.scene, def, at, size, reflect, this.sunDir, new THREE.Color(this.sceneDef.light.sun)));
+    } else {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color: def.look.color, transparent: true, opacity: def.look.opacity, depthWrite: false, roughness: 0.2 }),
+      );
+      mesh.position.set(x, y, z);
+      mesh.receiveShadow = true;
+      this.scene.add(mesh);
+    }
     const body = this.physics.createRigidBody(this.R.RigidBodyDesc.fixed().setTranslation(x, y, z));
     const collider = this.physics.createCollider(
       this.R.ColliderDesc.cuboid(w / 2, h / 2, d / 2)
@@ -658,10 +664,12 @@ export class GameWorld implements World {
   }
 
   /** Copy physics into visuals; called every rendered frame. */
-  sync(dt: number): void {
+  sync(dt: number, cameraPosition?: THREE.Vector3): void {
     this.flushRemovals();
     this.time += dt;
     this.materials.update(this.time);
+    const cam = cameraPosition ?? this.player.object.position;
+    for (const l of this.living) l.update(this.time, cam);
     for (const e of this.entities) e.sync(dt, this.time);
     if (this.leaderRing.visible) {
       const p = this.player.object.position;

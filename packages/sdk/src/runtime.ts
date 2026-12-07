@@ -9,6 +9,7 @@ import { FxSystem, type Fx } from './fx.ts';
 import { createStorage, notifyHost, type Storage } from './storage.ts';
 import { GameWorld, type World } from './world.ts';
 import { CameraRig } from './camera.ts';
+import { PostFx } from './post.ts';
 
 export type GameState = 'title' | 'playing' | 'paused' | 'won' | 'lost' | 'error';
 
@@ -121,8 +122,8 @@ class Session {
   readonly endHandlers: ((r: EndResult) => void | Promise<void>)[] = [];
   elapsed = 0;
 
-  constructor(bp: Blueprint, resolveAsset: (p: string) => string) {
-    this.world = new GameWorld(RAPIER, this.scene, bp, bp.scenes[0]!, resolveAsset);
+  constructor(bp: Blueprint, resolveAsset: (p: string) => string, pixelRatio: number) {
+    this.world = new GameWorld(RAPIER, this.scene, bp, bp.scenes[0]!, resolveAsset, pixelRatio);
     this.fx = new FxSystem(this.scene);
   }
 
@@ -174,11 +175,13 @@ export async function mountGame(game: GameModule, options: MountOptions): Promis
   const storage = createStorage(bp.game.slug, bp.capabilities);
   const rig = new CameraRig(bp.camera);
   input.cameraYaw = rig.yaw;
+  const post = new PostFx(renderer, bp.scenes[0]!.effects);
 
   const resize = () => {
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
     renderer.setSize(w, h);
+    post.setSize(w, h);
     rig.resize(w, h);
   };
   const ro = new ResizeObserver(resize);
@@ -245,7 +248,7 @@ export async function mountGame(game: GameModule, options: MountOptions): Promis
   const newSession = async () => {
     session?.dispose();
     ui.clearHud();
-    session = new Session(bp, resolveAsset);
+    session = new Session(bp, resolveAsset, renderer.getPixelRatio());
     const ctx: GameContext = {
       blueprint: bp,
       world: session.world,
@@ -323,10 +326,10 @@ export async function mountGame(game: GameModule, options: MountOptions): Promis
     }
 
     if (!restarting) {
-      session.world.sync(dt);
       session.fx.update(dt);
       rig.update(dt, session.world.player.position, session.fx.shakeOffset);
-      renderer.render(session.scene, rig.camera);
+      session.world.sync(dt, rig.camera.position);
+      post.render(session.scene, rig.camera);
     }
 
     fpsAcc += dt;

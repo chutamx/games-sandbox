@@ -38,6 +38,67 @@ describe('blueprint v0.1', () => {
     expect(validateBlueprint(bp).ok).toBe(false);
   });
 
+  it('defaults scenes to a plain sunny sky with no effects', () => {
+    const r = validateBlueprint(mateo);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const scene = r.blueprint.scenes[0]!;
+    expect(scene.sky.style).toBe('plain');
+    expect(scene.light.sunIntensity).toBe(2.2);
+    expect(scene.effects.bloom).toBeUndefined();
+    expect(scene.effects.vignette).toBe(0);
+  });
+
+  it('accepts a space sky with nebula, planets, mood light and effects', () => {
+    const bp = clone();
+    bp.scenes[0].sky = {
+      color: '#0d0630', horizon: '#3b1d7a', style: 'space', stars: 3000,
+      nebula: { colors: ['#ff3df0', '#2ad4ff'] },
+      planets: [{ color: '#ff9a3c', size: 0.3, rings: '#ffd9a0' }],
+    };
+    bp.scenes[0].light = { sun: '#fff0fa', ambient: 1.1 };
+    bp.scenes[0].effects = { bloom: { strength: 1 }, motes: { count: 200 }, vignette: 0.3 };
+    const r = validateBlueprint(bp);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const scene = r.blueprint.scenes[0]!;
+    expect(scene.sky.nebula!.strength).toBe(0.6);
+    expect(scene.sky.planets[0]!.glow).toBe(true);
+    expect(scene.light.ground).toBe('#445533');
+    expect(scene.effects.bloom!.threshold).toBe(0.75);
+    expect(scene.effects.motes!.height).toEqual([0.5, 12]);
+  });
+
+  it('rejects unknown sky styles, too many nebula colors and out-of-range effects with paths', () => {
+    const bp = clone();
+    bp.scenes[0].sky = { color: '#000000', style: 'clouds' };
+    bp.scenes[0].effects = { bloom: { strength: 9 } };
+    let r = validateBlueprint(bp);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors.join('\n')).toContain('scenes[0].sky.style');
+    expect(r.errors.join('\n')).toContain('scenes[0].effects.bloom.strength');
+    bp.scenes[0].sky = { color: '#000000', style: 'space', nebula: { colors: ['#111111', '#222222', '#333333', '#444444'] } };
+    bp.scenes[0].effects = {};
+    r = validateBlueprint(bp);
+    expect(r.ok).toBe(false);
+  });
+
+  it('accepts living water zones and fills water defaults', () => {
+    const bp = clone();
+    const zoneId = Object.keys(bp.zones)[0]!;
+    bp.zones[zoneId].look = { color: '#1fb5ff', style: 'water', toHorizon: true };
+    const r = validateBlueprint(bp);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const look = r.blueprint.zones[zoneId]!.look;
+    expect(look.waveHeight).toBe(0.15);
+    expect(look.waveSpeed).toBe(1);
+    expect(look.foamColor).toBe('#e8f6ff');
+    bp.zones[zoneId].look.style = 'lava';
+    expect(validateBlueprint(bp).ok).toBe(false);
+  });
+
   it('rejects references to unknown entities with a readable path', () => {
     const bp = clone();
     bp.scenes[0].placements.push({ entity: 'rok', at: [0, 0, 0] });

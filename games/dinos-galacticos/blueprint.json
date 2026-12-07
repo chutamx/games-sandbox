@@ -38,6 +38,10 @@
     ],
     "pickTriceratops": [
       "Digit3"
+    ],
+    "attack": [
+      "KeyJ",
+      "PadX"
     ]
   },
   "party": [
@@ -59,7 +63,11 @@
     "spinoArrivalX": 11.5,
     "spinoArrivalZ": -8,
     "spinoLeaveX": 24,
-    "spinoLeaveSeconds": 3.5
+    "spinoLeaveSeconds": 3.5,
+    "reviveSeconds": 6,
+    "companionAggroRange": 9,
+    "attackArc": 0.2,
+    "hitStun": 0.35
   },
   "entities": {
     "trexGalactico": {
@@ -84,7 +92,12 @@
       },
       "stats": {
         "speed": 8,
-        "jumpForce": 9
+        "jumpForce": 9,
+        "attackDamage": 2,
+        "attackRange": 3.2,
+        "attackCooldown": 0.55,
+        "knockback": 7,
+        "maxHp": 10
       }
     },
     "velociraptor": {
@@ -105,7 +118,12 @@
       },
       "stats": {
         "speed": 12,
-        "jumpForce": 10
+        "jumpForce": 10,
+        "attackDamage": 1,
+        "attackRange": 2.4,
+        "attackCooldown": 0.28,
+        "knockback": 4,
+        "maxHp": 6
       },
       "tags": [
         "slowInWater"
@@ -133,8 +151,18 @@
       },
       "stats": {
         "speed": 6.5,
-        "jumpForce": 8.5
-      }
+        "jumpForce": 8.5,
+        "attackDamage": 3,
+        "attackRange": 3.4,
+        "attackCooldown": 1.2,
+        "knockback": 12,
+        "chargeSpeed": 16,
+        "chargeSeconds": 0.35,
+        "maxHp": 14
+      },
+      "tags": [
+        "charges"
+      ]
     },
     "dock": {
       "name": "Muelle",
@@ -735,7 +763,7 @@
     },
     "spinosaurus": {
       "name": "Espinosaurio",
-      "role": "npc",
+      "role": "enemy",
       "model": "assets/spinosaurus.glb",
       "shape": {
         "primitive": "capsule",
@@ -752,7 +780,13 @@
       },
       "stats": {
         "speed": 5,
-        "jumpForce": 9
+        "jumpForce": 9,
+        "attackDamage": 1,
+        "attackRange": 3.4,
+        "attackCooldown": 1.4,
+        "knockback": 5,
+        "aggroRange": 30,
+        "maxHp": 8
       },
       "tags": [
         "spino"
@@ -832,6 +866,33 @@
         "duration": 0.9
       },
       "volume": 0.5
+    },
+    "bite": {
+      "synth": {
+        "wave": "square",
+        "freq": 200,
+        "slideTo": 90,
+        "duration": 0.12
+      },
+      "volume": 0.45
+    },
+    "hit": {
+      "synth": {
+        "wave": "square",
+        "freq": 160,
+        "slideTo": 60,
+        "duration": 0.18
+      },
+      "volume": 0.5
+    },
+    "ko": {
+      "synth": {
+        "wave": "triangle",
+        "freq": 500,
+        "slideTo": 120,
+        "duration": 0.6
+      },
+      "volume": 0.45
     }
   },
   "scenes": [
@@ -1302,6 +1363,13 @@
         "type": "event",
         "event": "fuelFull",
         "description": "¡La nave tiene 100 % de gasolina galáctica!"
+      }
+    ],
+    "lose": [
+      {
+        "type": "event",
+        "event": "squadDown",
+        "description": "Los tres dinos quedaron desmayados."
       }
     ]
   }

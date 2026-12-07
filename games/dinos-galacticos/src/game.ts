@@ -4,11 +4,39 @@
  */
 import { defineGame, type Entity } from '@games-sandbox/sdk';
 
+interface Fighter {
+  cooldown: number;
+  /** Seconds left of the Triceratops charge. */
+  charge: number;
+  /** Enemies already hit by the current charge. */
+  charged: Set<Entity>;
+  /** Last direction it faced while moving (attacks go this way). */
+  face: { x: number; z: number };
+  ko: boolean;
+  /** Enemies only: it fights (false while talking or after being defeated). */
+  fighting: boolean;
+  onDefeat?: () => void;
+}
+
 export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onUpdate, after }) => {
   const tuning = blueprint.tuning;
+  const num = (key: string, fallback: number) => tuning[key] ?? fallback;
   const squad = world.party;
+  const HP_COLORS: Record<string, string> = { trexGalactico: '#b48cff', velociraptor: '#ff9a3c', triceratops: '#5fe0a8' };
 
-  // Goal: refuel the ship. While any dino stands on the fuel pad, fuel rises at the pad's rate.
+  const fighter = (e: Entity): Fighter => {
+    if (!e.data.fighter) {
+      e.stats.set('hp', e.stats.get('maxHp'));
+      e.data.fighter = {
+        cooldown: 0, charge: 0, charged: new Set(), face: { x: 0, z: -1 }, ko: false, fighting: e.role !== 'enemy',
+      } satisfies Fighter;
+    }
+    return e.data.fighter as Fighter;
+  };
+  const awake = () => squad.filter((m) => !fighter(m).ko);
+  const enemies = () => world.find({ role: 'enemy' }).filter((e) => fighter(e).fighting);
+
+  // ------------------------------------------------------------------ fuel (B4)
   const onPad = new Set<Entity>();
   let fuel = 0;
   let wasFueling = false;
@@ -23,7 +51,7 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
   const fuelRate = blueprint.zones.fuelPad!.params.fuelPerSecond ?? 1;
 
   function updateFuel(dt: number) {
-    const fueling = onPad.size > 0 && fuel < 100;
+    const fueling = [...onPad].some((m) => !fighter(m).ko) && fuel < 100;
     if (fueling && !wasFueling) {
       audio.play('arrive');
       if (!spinoMet) spinoArrives();
@@ -39,7 +67,7 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     ui.meter('fuel', `⛽ Gasolina galáctica ${Math.floor(fuel)} %${fueling ? ' ⬆' : ''}`, fuel / 100, '#ff3df0');
   }
 
-  // Rule: water slows down the dinos tagged 'slowInWater' (the Velociraptor), by the ocean's speedMultiplier.
+  // ------------------------------------------------------------------ water (B3)
   world.onZone('ocean', {
     enter(entity, zone) {
       if (!entity.tags.includes('slowInWater')) return;
@@ -54,11 +82,12 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     },
   });
 
-  // Story: the first time the fuel starts flowing, a Spinosaurus rises from the sea to complain.
+  // ------------------------------------------------------------------ story: the first Spinosaurus (B5)
   let spinoMet = false;
   async function spinoArrives() {
     spinoMet = true;
-    const spino = world.spawn('spinosaurus', { x: tuning.spinoArrivalX ?? 11, y: 1.6, z: tuning.spinoArrivalZ ?? -8 });
+    const spino = world.spawn('spinosaurus', { x: num('spinoArrivalX', 11), y: 1.6, z: num('spinoArrivalZ', -8) });
+    const f = fighter(spino);
     fx.burst(spino.position, '#d8f7ff', 40);
     audio.play('splash');
     spino.lookAt(world.player);
@@ -66,23 +95,136 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     await ui.say(squad[0]!.name, '¡Solo queremos gasolina galáctica!', { color: '#c9a6ff' });
     audio.play('roar');
     fx.shake(0.5, 0.6);
+    f.onDefeat = async () => {
+      await ui.say(spino.name, '¡Volveremos… con mis hermanos!', { color: '#5fe0a8', seconds: 2.2 });
+      sink(spino);
+    };
     await ui.say(spino.name, '¡Es mentira!', { color: '#5fe0a8', seconds: 1.8 });
-    await ui.say(spino.name, '¡Volveremos!', { color: '#5fe0a8', seconds: 1.5 });
-    // It swims away and sinks.
-    const leave = { x: tuning.spinoLeaveX ?? 24, y: 0, z: spino.position.z };
+    if (spino.alive && spino.stats.get('hp') > 0) {
+      f.fighting = true;
+      ui.toast('¡Pelea! Pulsa J (o X) para atacar', 2.5);
+    }
+  }
+
+  /** A defeated Spinosaurus swims away and sinks. */
+  function sink(spino: Entity) {
+    const away = { x: num('spinoLeaveX', 24), y: 0, z: spino.position.z };
     onUpdate(() => {
       if (!spino.alive) return;
-      const d = spino.directionTo(leave);
+      const d = spino.directionTo(away);
       spino.move(d.x, d.z, spino.stats.get('speed'));
     });
-    after(tuning.spinoLeaveSeconds ?? 3, () => {
+    after(num('spinoLeaveSeconds', 3), () => {
       fx.burst(spino.position, '#d8f7ff', 30);
       spino.destroy();
     });
   }
 
+  // ------------------------------------------------------------------ combat (B6)
+  function hit(attacker: Entity, target: Entity) {
+    const t = fighter(target);
+    if (t.ko || target.stats.get('hp') <= 0) return;
+    const hp = target.stats.add('hp', -attacker.stats.get('attackDamage'));
+    const away = attacker.directionTo(target);
+    const kb = attacker.stats.get('knockback');
+    target.push(away.x * kb, kb * 0.35, away.z * kb, num('hitStun', 0.35));
+    target.flash(0.3);
+    target.playAnimation('hit');
+    fx.burst({ x: target.position.x, y: target.position.y + 0.8, z: target.position.z }, target.role === 'enemy' ? '#5fe0a8' : '#ff5f8a', 18);
+    audio.play('hit');
+    if (hp <= 0) (target.role === 'enemy' ? defeatEnemy : knockOut)(target);
+  }
+
+  function attack(attacker: Entity) {
+    const f = fighter(attacker);
+    if (f.cooldown > 0 || f.ko || f.charge > 0) return;
+    f.cooldown = attacker.stats.get('attackCooldown');
+    if (attacker.tags.includes('charges')) {
+      f.charge = attacker.stats.get('chargeSeconds');
+      f.charged.clear();
+      attacker.playAnimation('attack_heavy');
+      audio.play('roar');
+      return;
+    }
+    attacker.playAnimation('attack_light');
+    audio.play('bite');
+    for (const target of targetsOf(attacker)) {
+      const d = attacker.directionTo(target);
+      const facing = d.x * f.face.x + d.z * f.face.z;
+      if (attacker.distanceTo(target) <= attacker.stats.get('attackRange') && facing > num('attackArc', 0.2)) hit(attacker, target);
+    }
+  }
+
+  const targetsOf = (e: Entity) => (e.role === 'enemy' ? awake() : enemies());
+
+  /** Charge: the Triceratops rushes forward and hits everything it meets once. */
+  function updateCharge(e: Entity, dt: number) {
+    const f = fighter(e);
+    if (f.charge <= 0) return false;
+    f.charge -= dt;
+    e.move(f.face.x, f.face.z, e.stats.get('chargeSpeed'));
+    for (const target of targetsOf(e)) {
+      if (!f.charged.has(target) && e.distanceTo(target) <= e.stats.get('attackRange')) {
+        f.charged.add(target);
+        hit(e, target);
+      }
+    }
+    return true;
+  }
+
+  function defeatEnemy(enemy: Entity) {
+    const f = fighter(enemy);
+    f.fighting = false;
+    events.emit('spinoDefeated');
+    fx.burst(enemy.position, '#5fe0a8', 40);
+    if (f.onDefeat) f.onDefeat();
+    else after(0.4, () => enemy.destroy());
+  }
+
+  function knockOut(dino: Entity) {
+    const f = fighter(dino);
+    f.ko = true;
+    f.charge = 0;
+    dino.setPose('ko');
+    audio.play('ko');
+    if (!awake().length) {
+      events.emit('squadDown');
+      return;
+    }
+    if (dino === world.player) switchTo(awake()[0]);
+    after(num('reviveSeconds', 6), () => {
+      f.ko = false;
+      dino.stats.set('hp', dino.stats.get('maxHp'));
+      dino.setPose(null);
+      dino.flash(1);
+      showActive();
+    });
+    showActive();
+  }
+
+  /** Move toward a target and attack it when close enough. Used by enemies and by companions. */
+  function fightToward(e: Entity, target: Entity) {
+    const f = fighter(e);
+    const d = e.directionTo(target);
+    f.face = d;
+    if (e.distanceTo(target) > e.stats.get('attackRange') * 0.85) {
+      e.move(d.x, d.z, e.stats.get('speed'));
+      if (target.position.y - e.position.y > num('followJumpHeight', 0.6)) e.jump(e.stats.get('jumpForce'));
+    } else {
+      e.move(0, 0, 0);
+      e.lookAt(target);
+      attack(e);
+    }
+  }
+
+  const nearest = (from: Entity, list: Entity[], range: number) =>
+    list
+      .filter((x) => from.distanceTo(x) <= range)
+      .sort((a, b) => from.distanceTo(a) - from.distanceTo(b))[0];
+
+  // ------------------------------------------------------------------ squad control (B2)
   function switchTo(member: Entity | undefined) {
-    if (!member || member === world.player || !member.alive) return;
+    if (!member || member === world.player || !member.alive || fighter(member).ko) return;
     world.setPlayer(member);
     audio.play('switch');
     showActive();
@@ -90,7 +232,15 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
 
   function showActive() {
     const slowed = world.player.stats.hasModifier('speed', 'water');
-    ui.set('active', `${world.player.name}${slowed ? ' 💧 ¡el agua lo frena!' : ''}  ·  Q / E para cambiar`);
+    ui.set('active', `${world.player.name}${slowed ? ' 💧 ¡el agua lo frena!' : ''}  ·  Q / E cambiar  ·  J atacar`);
+  }
+
+  function showHealth() {
+    for (const m of squad) {
+      const f = fighter(m);
+      const label = f.ko ? `💫 ${m.name}: desmayado` : `${m === world.player ? '▶ ' : ''}${m.name}`;
+      ui.meter(`hp_${m.kind}`, label, f.ko ? 0 : m.stats.get('hp') / m.stats.get('maxHp'), HP_COLORS[m.kind]);
+    }
   }
 
   // Companions walk to a slot behind the active dino, jump to climb after it, and catch up if lost.
@@ -98,28 +248,35 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     const leader = world.player;
     const back = leader.directionTo(companion);
     const target = {
-      x: leader.position.x + back.x * (tuning.followDistance ?? 3) + (slot === 0 ? -1 : 1) * 1.2,
+      x: leader.position.x + back.x * num('followDistance', 3) + (slot === 0 ? -1 : 1) * 1.2,
       y: leader.position.y,
-      z: leader.position.z + back.z * (tuning.followDistance ?? 3),
+      z: leader.position.z + back.z * num('followDistance', 3),
     };
     const distance = companion.distanceTo(leader);
-    if (distance > (tuning.followCatchUpDistance ?? 22)) {
+    if (distance > num('followCatchUpDistance', 22)) {
       companion.setPosition({ x: target.x, y: leader.position.y + 1, z: target.z });
       return;
     }
-    if (distance <= (tuning.followDistance ?? 3)) {
+    if (distance <= num('followDistance', 3)) {
       companion.move(0, 0, 0);
       return;
     }
     const dir = companion.directionTo(target);
+    fighter(companion).face = dir;
     companion.move(dir.x, dir.z, companion.stats.get('speed'));
-    if (leader.position.y - companion.position.y > (tuning.followJumpHeight ?? 0.6)) {
+    if (leader.position.y - companion.position.y > num('followJumpHeight', 0.6)) {
       companion.jump(companion.stats.get('jumpForce'));
     }
   }
 
+  // ------------------------------------------------------------------ frame
   onUpdate((dt) => {
     updateFuel(dt);
+    for (const e of [...squad, ...world.find({ role: 'enemy' })]) {
+      const f = fighter(e);
+      f.cooldown = Math.max(0, f.cooldown - dt);
+    }
+
     if (input.pressed('switchNext')) switchTo(squad[(squad.indexOf(world.player) + 1) % squad.length]);
     if (input.pressed('switchPrev')) switchTo(squad[(squad.indexOf(world.player) + squad.length - 1) % squad.length]);
     if (input.pressed('pickTrex')) switchTo(squad[0]);
@@ -127,14 +284,36 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     if (input.pressed('pickTriceratops')) switchTo(squad[2]);
 
     const hero = world.player;
-    const dir = input.direction('move');
-    hero.move(dir.x, dir.z, hero.stats.get('speed'));
-    if (input.pressed('jump')) hero.jump(hero.stats.get('jumpForce'));
+    const hf = fighter(hero);
+    if (!hf.ko && !updateCharge(hero, dt)) {
+      const dir = input.direction('move');
+      if (dir.x !== 0 || dir.z !== 0) hf.face = { x: dir.x, z: dir.z };
+      hero.move(dir.x, dir.z, hero.stats.get('speed'));
+      if (input.pressed('jump')) hero.jump(hero.stats.get('jumpForce'));
+      if (input.pressed('attack')) attack(hero);
+    }
 
-    squad.filter((m) => m !== hero).forEach((companion, slot) => follow(companion, slot));
+    squad
+      .filter((m) => m !== hero)
+      .forEach((companion, slot) => {
+        const f = fighter(companion);
+        if (f.ko) return companion.move(0, 0, 0);
+        if (updateCharge(companion, dt)) return;
+        const foe = nearest(companion, enemies(), num('companionAggroRange', 9));
+        if (foe) fightToward(companion, foe);
+        else follow(companion, slot);
+      });
+
+    for (const enemy of enemies()) {
+      const target = nearest(enemy, awake(), enemy.stats.get('aggroRange'));
+      if (target) fightToward(enemy, target);
+      else enemy.move(0, 0, 0);
+    }
+    showHealth();
   });
 
   ui.set('goal', '🚀 ¡La nave se quedó sin gasolina! Lleva un dino a la plataforma rosa');
   updateFuel(0);
+  showHealth();
   showActive();
 });

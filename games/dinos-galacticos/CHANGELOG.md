@@ -2,6 +2,14 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v9 — ¡A pelear!
+- Cada dino tiene su golpe con **J** (o **X**): el T-Rex **muerde**, el Velociraptor da **patadas**
+  rápidas y el Triceratops hace una **embestida** que manda a volar.
+- Después de "¡Es mentira!", el Espinosaurio **ataca**. Cuando lo vences promete volver "con sus hermanos".
+- Los compañeros también pelean solos si un enemigo se acerca.
+- Cada dino tiene **barra de vida**. Si se le acaba, se desmaya un rato y luego se levanta.
+  Si los tres se desmayan a la vez, pierdes.
+
 ## v8 — El Espinosaurio
 - En cuanto empiezas a cargar gasolina, **un Espinosaurio sale del agua** (verde, con su gran vela).
 - Cree que les robas la comida: "¡Ladrones!". El T-Rex responde "¡Solo queremos gasolina

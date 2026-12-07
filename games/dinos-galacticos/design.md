@@ -35,8 +35,18 @@ de ataque (mordida y embestida) que se usarán cuando llegue el combate.
   la gasolinera, mira al escuadrón y empieza una conversación (abajo, en un cuadro con su nombre):
   - Espinosaurio: "¡Ladrones! ¡Se están robando nuestra comida!"
   - T-Rex Galáctico: "¡Solo queremos gasolina galáctica!"
-  - Espinosaurio: "¡Es mentira!" (ruge, la pantalla tiembla)
-  - Espinosaurio: "¡Volveremos!" y se hunde en el océano.
+  - Espinosaurio: "¡Es mentira!" (ruge, la pantalla tiembla) y **ataca**.
+  - Cuando lo vences: "¡Volveremos… con mis hermanos!" y se hunde en el océano.
+- **Pelear:** cada dino tiene su golpe (tecla J o botón X):
+  - **T-Rex Galáctico — Mordida:** golpe fuerte a media distancia.
+  - **Velociraptor — Patadas:** golpes rápidos y cortos, uno tras otro.
+  - **Triceratops — Embestida:** se lanza hacia delante con los cuernos y manda a volar a lo que
+    toque. Es el golpe más fuerte, pero tarda en recargarse.
+  - Los enemigos golpeados salen empujados y parpadean. Los dinos que no controlas también pelean
+    solos si un enemigo se les acerca.
+- **Vida:** cada dino tiene su barra de vida (el Triceratops aguanta más, el Velociraptor menos). Si
+  a un dino se le acaba, **queda desmayado** unos segundos y luego se levanta con la vida llena. Si
+  se desmaya el que controlas, pasas solo a otro dino despierto.
 - Las plataformas de metal flotan sobre el océano. Si te caes al agua, puedes saltar para volver a subir.
 - **El agua ralentiza al Velociraptor:** dentro del agua pierde más de la mitad de su velocidad
   (va al 45 %). Al T-Rex y al Triceratops el agua no los frena.
@@ -61,12 +71,14 @@ de ataque (mordida y embestida) que se usarán cuando llegue el combate.
 
 ## Victoria y derrota
 - **Ganas** cuando la gasolina galáctica llega al **100 %**.
+- **Pierdes** si los tres dinos están desmayados al mismo tiempo.
 
 ## Controles
 | Acción | Teclado | Control |
 |---|---|---|
 | Moverse | WASD o flechas | Stick izquierdo |
 | Saltar | Espacio | A |
+| Atacar (mordida / patadas / embestida) | J | X |
 | Cambiar al dino anterior / siguiente | Q / E | LB / RB |
 | Elegir T-Rex / Velociraptor / Triceratops | 1 / 2 / 3 | — |
 | Pausa | Esc | Start |

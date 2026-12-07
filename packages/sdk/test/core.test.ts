@@ -4,6 +4,12 @@ import { EventBus } from '../src/events.ts';
 import { createRng } from '../src/rng.ts';
 
 describe('Stats', () => {
+  it('snapshots effective values for playtests', () => {
+    const s = new Stats({ speed: 10, hp: 3 });
+    s.modify('speed', 'water', 0.5);
+    expect(s.snapshot()).toEqual({ speed: 5, hp: 3 });
+  });
+
   it('applies keyed multipliers without compounding the same key', () => {
     const s = new Stats({ speed: 10 });
     s.modify('speed', 'water', 0.5);

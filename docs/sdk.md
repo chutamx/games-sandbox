@@ -40,7 +40,7 @@ para leer números: `blueprint.tuning.sprintMultiplier`, `blueprint.zones.water.
 | Miembro | Descripción |
 |---|---|
 | `id`, `kind`, `name`, `role`, `tags` | Identidad. `kind` es la clave en `blueprint.entities`; `name` es el nombre humano. |
-| `stats` | `get(name)` (con multiplicadores), `getBase`, `set`, `add(name, delta)`, `modify(name, key, mult)`, `unmodify(name, key)`, `hasModifier`. |
+| `stats` | `get(name)` (con multiplicadores), `snapshot()`, `getBase`, `set`, `add(name, delta)`, `modify(name, key, mult)`, `unmodify(name, key)`, `hasModifier`. |
 | `data` | Objeto libre para estado del juego (cooldowns, IA…). |
 | `position`, `velocity` | Copias `{ x, y, z }`. `setPosition(p)` teletransporta. |
 | `grounded` | ¿Está parado sobre algo? |
@@ -138,7 +138,7 @@ un paso a la vez: primero la resolución en pantallas de alta densidad, luego el
 luego la resolución otra vez. `__gs.quality` dice cuántos pasos bajó. La simulación no cambia.
 
 ## Depuración y playtests: `window.__gs`
-`state`, `frames`, `fps` (real, not the capped step), `quality`, `entities`, `player`, `errors`, `inspect()`, `teleport(x, y, z)`,
+`state`, `frames`, `fps` (real, not the capped step), `quality`, `entities`, `player`, `errors`, `inspect()` (con las stats de cada entidad), `teleport(x, y, z)`,
 `eventCount(name)`. Abre `?autostart` para saltar la pantalla de título.
 
 ## Lo que el SDK v0.1 todavía NO tiene (candidatos a v0.2)

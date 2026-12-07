@@ -98,7 +98,7 @@ export interface DebugInfo {
   player: { x: number; y: number; z: number } | null;
   errors: string[];
   /** Alive entities with their positions (for automated playtests). */
-  inspect(): { id: number; kind: string; role: string; x: number; y: number; z: number }[];
+  inspect(): { id: number; kind: string; role: string; x: number; y: number; z: number; stats: Record<string, number> }[];
   /** Move the player (for automated playtests). */
   teleport(x: number, y: number, z: number): void;
   /** How many times a game event was emitted this session. */
@@ -148,7 +148,7 @@ export async function mountGame(game: GameModule, options: MountOptions): Promis
   container.style.position ||= 'relative';
   const debug: DebugInfo = {
     state: 'title', frames: 0, fps: 0, quality: 0, entities: 0, player: null, errors: [],
-    inspect: () => session.world.find().map((e) => ({ id: e.id, kind: e.kind, role: e.role, ...e.position })),
+    inspect: () => session.world.find().map((e) => ({ id: e.id, kind: e.kind, role: e.role, ...e.position, stats: e.stats.snapshot() })),
     teleport: (x, y, z) => session.world.player.setPosition({ x, y, z }),
     eventCount: (event) => session.events.count(event),
   };

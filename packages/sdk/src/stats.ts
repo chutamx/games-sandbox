@@ -22,6 +22,11 @@ export class Stats {
     return value;
   }
 
+  /** Every stat with its effective value (for debugging and playtests). */
+  snapshot(): Record<string, number> {
+    return Object.fromEntries(Object.keys(this.base).map((k) => [k, this.get(k)]));
+  }
+
   /** Value without modifiers. */
   getBase(name: string): number {
     return this.base[name] ?? 0;

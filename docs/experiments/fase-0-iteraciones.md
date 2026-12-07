@@ -66,7 +66,7 @@ Los modelos libres (CC0) van primero; los modelos generados con IA llegan en la 
 
 | # | Objetivo | Fuente GDD | Estado | Notas / huecos |
 |---|---|---|---|---|
-| A1 | Personajes con animaciones (quieto, correr, saltar, atacar, golpe, nadar) que cambian solas | §7.4 | | |
+| A1 | Personajes con animaciones (quieto, correr, saltar, atacar, golpe, nadar) que cambian solas | §7.4 | ✅ SDK | Se amplió el SDK con 12 nombres estándar de animación y un mapa `animations` en el blueprint, de modo que cualquier modelo (CC0 o IA) se enchufa sin código. Caminar, correr, saltar y caer se eligen solos; las primitivas reciben animación procedural. Probado en un laboratorio con RobotExpressive (CC0): idle→run→golpe con piel galáctica sobre malla con esqueleto. Hueco: falta un modelo de dino real (A6). |
 | A2 | Cielo espacial: estrellas, nebulosas, planetas con anillos | §5.1, §6.1 | | |
 | A3 | Océano vivo: olas, espuma, reflejos | §5.1 | | |
 | A4 | Escenografía densa: metal con textura, antenas, neón, contenedores, peces | §5.1 | | |

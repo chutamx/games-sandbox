@@ -99,6 +99,35 @@ describe('blueprint v0.1', () => {
     expect(validateBlueprint(bp).ok).toBe(false);
   });
 
+  it('accepts metal finish, neon trim and visual parts, filling part defaults', () => {
+    const bp = clone();
+    bp.entities.rock.shape.finish = 'metal';
+    bp.entities.rock.shape.trim = '#2ad4ff';
+    bp.entities.rock.parts = [{ primitive: 'sphere', size: [0.4, 0.4, 0.4], color: '#9ff3ff', finish: 'glow', at: [0, 1, 0] }];
+    const r = validateBlueprint(bp);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.blueprint.entities.rock!.parts[0]!.rotation).toEqual([0, 0, 0]);
+    expect(r.blueprint.entities.egg!.parts).toEqual([]);
+    bp.entities.rock.parts[0].collides = true;
+    expect(validateBlueprint(bp).ok).toBe(false);
+  });
+
+  it('accepts ambient life only in zones placed in the scene', () => {
+    const bp = clone();
+    const zoneId = bp.scenes[0].zones[0].zone;
+    bp.scenes[0].life = [{ type: 'jumpingFish', zone: zoneId }];
+    let r = validateBlueprint(bp);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.blueprint.scenes[0]!.life[0]!.count).toBe(6);
+    bp.scenes[0].life = [{ type: 'jumpingFish', zone: 'lava' }];
+    r = validateBlueprint(bp);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.join('\n')).toContain('scenes[0].life[0].zone');
+    bp.scenes[0].life = [{ type: 'dragons', zone: zoneId }];
+    expect(validateBlueprint(bp).ok).toBe(false);
+  });
+
   it('rejects references to unknown entities with a readable path', () => {
     const bp = clone();
     bp.scenes[0].placements.push({ entity: 'rok', at: [0, 0, 0] });

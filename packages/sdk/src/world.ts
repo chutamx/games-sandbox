@@ -5,8 +5,8 @@ import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import type { Blueprint, EntityDefinition, SceneDefinition, ZoneDefinition } from '@games-sandbox/blueprint';
 import { Stats } from './stats.ts';
 import { createRng } from './rng.ts';
-import { MaterialLibrary } from './materials.ts';
-import { buildLights, buildMotes, buildSky, buildWater, directionFrom, type Living } from './environment.ts';
+import { MaterialLibrary, METAL_TILE_METERS } from './materials.ts';
+import { buildJumpingFish, buildLights, buildMotes, buildSky, buildWater, directionFrom, type Area, type Living } from './environment.ts';
 import { ClipAnimator, ProceduralAnimator, locomotionState, type Animator, type StandardAnimation } from './animation.ts';
 import type { PositionLike } from './fx.ts';
 
@@ -266,7 +266,51 @@ interface ZoneInstance {
   occupants: Set<EntityImpl>;
 }
 
-function shapeMesh(shape: EntityDefinition['shape'], scale: number, materials: MaterialLibrary): THREE.Mesh {
+type ShapeLike = Pick<EntityDefinition['shape'], 'primitive' | 'size' | 'color' | 'finish' | 'trim'>;
+
+/**
+ * Rescales a geometry's UVs so one texture repeat covers METAL_TILE_METERS on every face, whatever
+ * the size: a 12 m deck shows 6 rows of plates instead of one stretched plate.
+ */
+function meterUVs(geo: THREE.BufferGeometry, primitive: ShapeLike['primitive'], w: number, h: number, d: number) {
+  const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+  const k = 1 / METAL_TILE_METERS;
+  if (primitive === 'box') {
+    // BoxGeometry faces, 4 vertices each: +x, -x, +y, -y, +z, -z.
+    const faces: [number, number][] = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+    faces.forEach(([fu, fv], f) => {
+      for (let i = f * 4; i < f * 4 + 4; i++) uv.setXY(i, uv.getX(i) * fu * k, uv.getY(i) * fv * k);
+    });
+  } else {
+    const around = Math.PI * Math.max(w, d);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * around * k, uv.getY(i) * h * k);
+  }
+  uv.needsUpdate = true;
+}
+
+/** Glowing strips along the top edges of a box, or a ring on top of a round shape. */
+function trimFor(shape: ShapeLike, w: number, h: number, d: number, materials: MaterialLibrary): THREE.Object3D {
+  const mat = materials.glow(shape.trim!);
+  const g = new THREE.Group();
+  const t = Math.min(0.09, Math.max(0.03, Math.min(w, h, d) * 0.06));
+  if (shape.primitive === 'box') {
+    const y = h / 2 + 0.005;
+    for (const [sx, sz, lx, lz] of [[0, d / 2, w, t], [0, -d / 2, w, t], [w / 2, 0, t, d], [-w / 2, 0, t, d]] as const) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(lx + 0.01, t, lz + 0.01), mat);
+      strip.position.set(sx, y - t / 2 + 0.01, sz);
+      g.add(strip);
+    }
+  } else {
+    const r = Math.max(w, d) / 2;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, t / 2, 6, 40), mat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = shape.primitive === 'cylinder' ? h / 2 : 0;
+    g.add(ring);
+  }
+  return g;
+}
+
+function shapeMesh(shape: ShapeLike, scale: number, materials: MaterialLibrary): THREE.Object3D {
   const [w, h, d] = shape.size.map((n) => n * scale) as [number, number, number];
   let geo: THREE.BufferGeometry;
   switch (shape.primitive) {
@@ -289,10 +333,27 @@ function shapeMesh(shape: EntityDefinition['shape'], scale: number, materials: M
       geo = new THREE.ConeGeometry(w / 2, h, 20);
       break;
   }
-  const mesh = new THREE.Mesh(geo, materials.create(shape));
+  if (shape.finish === 'metal') meterUVs(geo, shape.primitive, w, h, d);
+  const mesh = new THREE.Mesh(geo, materials.create(shape as EntityDefinition['shape']));
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  return mesh;
+  if (!shape.trim) return mesh;
+  const g = new THREE.Group();
+  g.add(mesh, trimFor(shape, w, h, d, materials));
+  return g;
+}
+
+/** The entity's extra visual pieces (lamp bulbs, antennas, cockpits…), positioned relative to it. */
+function partsMesh(parts: EntityDefinition['parts'], scale: number, materials: MaterialLibrary): THREE.Object3D | null {
+  if (!parts.length) return null;
+  const g = new THREE.Group();
+  for (const p of parts) {
+    const piece = shapeMesh(p, scale, materials);
+    piece.position.set(p.at[0] * scale, p.at[1] * scale, p.at[2] * scale);
+    piece.rotation.set(p.rotation[0], p.rotation[1], p.rotation[2]);
+    g.add(piece);
+  }
+  return g;
 }
 
 /** Cartoon eyes on the +Z face so characters without a model show where they look. */
@@ -350,6 +411,7 @@ export class GameWorld implements World {
     this.bounds = { minX: -gw / 2, maxX: gw / 2, minZ: -gd / 2, maxZ: gd / 2 };
     this.buildEnvironment();
     this.buildContent();
+    this.buildLife();
     this.leaderRing = new THREE.Mesh(
       new THREE.RingGeometry(0.75, 0.95, 32),
       new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, depthWrite: false }),
@@ -434,6 +496,24 @@ export class GameWorld implements World {
     }
   }
 
+  /** Ambient creatures: scenery only, they never touch physics or game events. */
+  private buildLife() {
+    const sd = this.sceneDef;
+    if (!sd.life.length) return;
+    const obstacles: Area[] = this.entities
+      .filter((e) => e.def.physics.body === 'static' || e.def.physics.body === 'kinematic')
+      .map((e) => {
+        const b = new THREE.Box3().setFromObject(e.object);
+        return { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z, y: b.max.y };
+      });
+    for (const l of sd.life) {
+      const areas: Area[] = sd.zones
+        .filter((z) => z.zone === l.zone)
+        .map((z) => ({ minX: z.at[0] - z.size[0] / 2, maxX: z.at[0] + z.size[0] / 2, minZ: z.at[2] - z.size[2] / 2, maxZ: z.at[2] + z.size[2] / 2, y: z.at[1] + z.size[1] / 2 }));
+      this.living.push(buildJumpingFish(this.scene, l, areas, obstacles));
+    }
+  }
+
   private addZone(id: string, def: ZoneDefinition, at: [number, number, number], size: [number, number, number]) {
     const [x, y, z] = at;
     const [w, h, d] = size;
@@ -505,6 +585,8 @@ export class GameWorld implements World {
     const entity = new EntityImpl(this.nextId++, kind, def, body, collider, this, scale);
     const primitive = new THREE.Group();
     primitive.add(shapeMesh(def.shape, scale, this.materials));
+    const parts = partsMesh(def.parts, scale, this.materials);
+    if (parts) primitive.add(parts);
     if (CHARACTER_ROLES.has(def.role)) primitive.add(eyes(def.shape, scale));
     entity.visualRoot.add(primitive);
     if (entity.isCharacter) entity.setAnimator(new ProceduralAnimator(entity.visualRoot, halfHeightOf(def.shape, scale) * 2));

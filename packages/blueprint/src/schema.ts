@@ -80,8 +80,19 @@ export const Shape = z.strictObject({
    *  - matte:  regular lit surface.
    *  - glow:   emits its own light (neon, energy, screens).
    *  - galaxy: living starfield + nebula inside the body with a bright rim; `color` tints the nebula.
+   *  - metal:  sci-fi deck plates with seams, rivets and wear; `color` tints the metal.
    */
-  finish: z.enum(['matte', 'glow', 'galaxy']).default('matte'),
+  finish: z.enum(['matte', 'glow', 'galaxy', 'metal']).default('matte'),
+  /** Neon strip along the top edges (boxes) or the top rim (round shapes), in this color. Visual only. */
+  trim: Color.optional(),
+});
+
+/** Extra visual-only piece of an entity (lamp bulb, antenna, cockpit…). Moves with it, never collides. */
+export const PartDef = Shape.extend({
+  /** Center of the piece, relative to the entity's center, in meters. */
+  at: Vec3.default([0, 0, 0]),
+  /** Rotation around x, y, z, in radians. */
+  rotation: Vec3.default([0, 0, 0]),
 });
 
 export const EntityDef = z.strictObject({
@@ -105,6 +116,8 @@ export const EntityDef = z.strictObject({
   animations: z.partialRecord(AnimationName, z.string().min(1)).optional(),
   /** Visual fallback AND collision volume. */
   shape: Shape,
+  /** Extra pieces drawn with the shape (not with a model), to build richer objects without one. */
+  parts: z.array(PartDef).max(32).default([]),
   physics: z
     .strictObject({
       body: z.enum(['dynamic', 'kinematic', 'static', 'sensor']),
@@ -258,6 +271,25 @@ export const SceneDef = z.strictObject({
     )
     .default([]),
   zones: z.array(z.strictObject({ zone: id, at: Vec3, size: Vec3 })).default([]),
+  /**
+   * Ambient life that is pure scenery (no collision, no events):
+   *  - jumpingFish: fish that leap out of a zone's surface now and then (use it on water zones).
+   */
+  life: z
+    .array(
+      z.strictObject({
+        type: z.enum(['jumpingFish']),
+        /** Zone id (from blueprint.zones) whose placed areas they live in. */
+        zone: id,
+        count: z.number().int().min(1).max(60).default(6),
+        color: Color.default('#ff9a3c'),
+        /** Body length in meters. */
+        size: z.number().positive().max(5).default(0.6),
+        /** Average seconds between two jumps of the same fish. */
+        every: z.number().positive().default(4),
+      }),
+    )
+    .default([]),
 });
 
 export const GoalDef = z.discriminatedUnion('type', [
@@ -368,6 +400,12 @@ export const BlueprintSchema = z
       });
       scene.zones.forEach((z, zi) => {
         if (!bp.zones[z.zone]) issue(['scenes', si, 'zones', zi, 'zone'], `unknown zone '${z.zone}' — ${known(zoneIds)}`);
+      });
+      const placedZones = scene.zones.map((z) => z.zone);
+      scene.life.forEach((l, li) => {
+        if (!placedZones.includes(l.zone)) {
+          issue(['scenes', si, 'life', li, 'zone'], `zone '${l.zone}' is not placed in this scene — placed: ${placedZones.join(', ') || '(none)'}`);
+        }
       });
     });
   });

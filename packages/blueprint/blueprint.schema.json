@@ -237,8 +237,13 @@
                 "enum": [
                   "matte",
                   "glow",
-                  "galaxy"
+                  "galaxy",
+                  "metal"
                 ]
+              },
+              "trim": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
               }
             },
             "required": [
@@ -247,6 +252,111 @@
               "color"
             ],
             "additionalProperties": false
+          },
+          "parts": {
+            "default": [],
+            "maxItems": 32,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "primitive": {
+                  "type": "string",
+                  "enum": [
+                    "box",
+                    "sphere",
+                    "capsule",
+                    "cylinder",
+                    "cone"
+                  ]
+                },
+                "size": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "finish": {
+                  "default": "matte",
+                  "type": "string",
+                  "enum": [
+                    "matte",
+                    "glow",
+                    "galaxy",
+                    "metal"
+                  ]
+                },
+                "trim": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "at": {
+                  "default": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "rotation": {
+                  "default": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "required": [
+                "primitive",
+                "size",
+                "color"
+              ],
+              "additionalProperties": false
+            }
           },
           "physics": {
             "default": {
@@ -915,6 +1025,52 @@
                 "zone",
                 "at",
                 "size"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "life": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "jumpingFish"
+                  ]
+                },
+                "zone": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+                },
+                "count": {
+                  "default": 6,
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                },
+                "color": {
+                  "default": "#ff9a3c",
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "size": {
+                  "default": 0.6,
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 5
+                },
+                "every": {
+                  "default": 4,
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": [
+                "type",
+                "zone"
               ],
               "additionalProperties": false
             }

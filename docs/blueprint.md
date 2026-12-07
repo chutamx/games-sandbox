@@ -46,6 +46,14 @@ Valida siempre con `npm run validate`. Los errores incluyen la ruta exacta y qu�
 - `shape.finish` describe la superficie por intención: `matte` (normal, por defecto), `glow` (emite
   luz propia: neón, energía) o `galaxy` (cielo estrellado y nebulosa vivos dentro del cuerpo, con
   borde brillante; `color` tiñe la nebulosa). Un exportador a otro motor traduce cada intención a su propio material.
+- `finish: "metal"` dibuja placas de metal con uniones, remaches y rayones (una placa ≈ 1 m, sin
+  estirarse en objetos grandes); `color` tiñe el metal.
+- `shape.trim` (color) añade una tira de neón en los bordes de arriba (cajas) o un aro (formas redondas). Solo visual.
+- `parts` (hasta 32) son piezas **solo visuales** que acompañan a la forma: `{ primitive, size, color,
+  finish, trim?, at: [x, y, z], rotation: [x, y, z] }`, con `at` relativo al centro de la entidad.
+  Sirven para armar objetos ricos sin un modelo (farola = poste + foco; nave = casco + cabina + alas
+  + motores). No chocan: el volumen de colisión es solo `shape`. Si la entidad tiene `model`, el
+  modelo reemplaza la forma y sus partes.
 - `shape` es a la vez el **visual de respaldo** y el **volumen de colisión**. `size` = ancho, alto, fondo
   (en la esfera, x es el diámetro de colisión y el visual se deforma con los tres valores: sirve para un huevo).
 - El modelo se escala para que su altura coincida con `shape.size[1]` (× `modelTransform.scale`).
@@ -85,6 +93,11 @@ hasta el horizonte más allá del área jugable). La zona de detección no cambi
 | `placements` | `[{ entity, at, rotationY?, scale? }]` para colocar cosas a mano. |
 | `scatter` | `[{ entity, count, area?: { min: [x, z], max: [x, z] }, seed }]`: aleatorio y reproducible. |
 | `zones` | `[{ zone, at, size }]`: cajas que usan un `ZoneDef`. |
+| `life` | Criaturas de ambiente. Ver abajo. |
+
+**Vida (`life`).** Criaturas de ambiente, puro decorado (no chocan ni generan eventos):
+`[{ type: "jumpingFish", zone, count, color, size, every }]`: peces que saltan del agua de una zona
+colocada en la escena, cada `every` segundos en promedio, salpicando y sin atravesar plataformas.
 
 **Cielo (`sky`).** `style: "plain"` es un solo color (con `horizon`, un degradado). `style: "space"`
 es el espacio exterior: degradado de `horizon` a `color`, `stars` (cantidad, titilan), `nebula`

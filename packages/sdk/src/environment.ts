@@ -648,3 +648,113 @@ export function buildMotes(scene: THREE.Scene, def: MotesDef, bounds: { minX: nu
     },
   };
 }
+
+// -------------------------------------------------------------------------------------------- life
+
+type LifeDef = SceneDefinition['life'][number];
+export interface Area {
+  minX: number; maxX: number; minZ: number; maxZ: number;
+  /** Height of the surface they jump from. */
+  y: number;
+}
+
+/**
+ * Fish that leap out of the water now and then, with a splash ring where they leave and land.
+ * They avoid jumping through anything listed in `obstacles` (horizontal boxes).
+ */
+export function buildJumpingFish(scene: THREE.Scene, def: LifeDef, areas: Area[], obstacles: Area[]): Living {
+  const L = def.size;
+  const bodyMat = new THREE.MeshStandardMaterial({ color: def.color, emissive: def.color, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.2 });
+  const finMat = new THREE.MeshStandardMaterial({ color: def.color, emissive: def.color, emissiveIntensity: 0.8, roughness: 0.4 });
+  const bodyGeo = new THREE.SphereGeometry(0.5, 16, 10);
+  bodyGeo.scale(L * 0.34, L * 0.38, L);
+  const tailGeo = new THREE.ConeGeometry(L * 0.22, L * 0.35, 4);
+  tailGeo.rotateX(-Math.PI / 2);
+  tailGeo.scale(0.25, 1, 1);
+  const ringGeo = new THREE.RingGeometry(0.8, 1, 32);
+  ringGeo.rotateX(-Math.PI / 2);
+
+  let seed = 4242;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const blocked = (x: number, z: number) => obstacles.some((o) => x > o.minX - 1 && x < o.maxX + 1 && z > o.minZ - 1 && z < o.maxZ + 1);
+
+  interface Splash { mesh: THREE.Mesh; age: number }
+  const splashes: Splash[] = [];
+  const splash = (x: number, y: number, z: number) => {
+    let s = splashes.find((sp) => sp.age >= 0.7);
+    if (!s) {
+      s = { mesh: new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#e8f6ff', transparent: true, depthWrite: false })), age: 0 };
+      scene.add(s.mesh);
+      splashes.push(s);
+    }
+    s.age = 0;
+    s.mesh.visible = true;
+    s.mesh.position.set(x, y + 0.03, z);
+  };
+
+  interface Fish { obj: THREE.Group; wait: number; t: number; dur: number; from: THREE.Vector3; dir: THREE.Vector2; dist: number; height: number }
+  const fish: Fish[] = [];
+  for (let i = 0; i < def.count; i++) {
+    const obj = new THREE.Group();
+    const body = new THREE.Mesh(bodyGeo, bodyMat);
+    const tail = new THREE.Mesh(tailGeo, finMat);
+    tail.position.z = -L * 0.6;
+    obj.add(body, tail);
+    obj.rotation.order = 'YXZ';
+    obj.visible = false;
+    scene.add(obj);
+    fish.push({ obj, wait: rnd() * def.every * 2, t: 0, dur: 1, from: new THREE.Vector3(), dir: new THREE.Vector2(), dist: 0, height: 0 });
+  }
+
+  let last = 0;
+  return {
+    update(time) {
+      const dt = Math.min(0.1, Math.max(0, time - last));
+      last = time;
+      if (!areas.length) return;
+      for (const f of fish) {
+        if (!f.obj.visible) {
+          f.wait -= dt;
+          if (f.wait > 0) continue;
+          const a = areas[Math.floor(rnd() * areas.length)]!;
+          let x = 0, z = 0, ok = false;
+          for (let tries = 0; tries < 8 && !ok; tries++) {
+            x = a.minX + rnd() * (a.maxX - a.minX);
+            z = a.minZ + rnd() * (a.maxZ - a.minZ);
+            ok = !blocked(x, z);
+          }
+          if (!ok) { f.wait = 1; continue; }
+          const ang = rnd() * Math.PI * 2;
+          f.dir.set(Math.sin(ang), Math.cos(ang));
+          f.dist = L * (2.5 + rnd() * 2.5);
+          if (blocked(x + f.dir.x * f.dist, z + f.dir.y * f.dist)) { f.wait = 0.5; continue; }
+          f.height = L * (1.6 + rnd() * 1.8);
+          f.dur = 0.7 + Math.sqrt(f.height) * 0.45;
+          f.from.set(x, a.y, z);
+          f.t = 0;
+          f.obj.visible = true;
+          splash(x, a.y, z);
+        }
+        f.t += dt / f.dur;
+        if (f.t >= 1) {
+          f.obj.visible = false;
+          f.wait = def.every * (0.5 + rnd());
+          splash(f.from.x + f.dir.x * f.dist, f.from.y, f.from.z + f.dir.y * f.dist);
+          continue;
+        }
+        const u = f.t;
+        f.obj.position.set(f.from.x + f.dir.x * f.dist * u, f.from.y - L * 0.3 + 4 * f.height * u * (1 - u), f.from.z + f.dir.y * f.dist * u);
+        f.obj.rotation.y = Math.atan2(f.dir.x, f.dir.y);
+        f.obj.rotation.x = -Math.atan((4 * f.height * (1 - 2 * u)) / f.dist);
+        f.obj.rotation.z = Math.sin(time * 18) * 0.15;
+      }
+      for (const s of splashes) {
+        if (s.age >= 0.7) { s.mesh.visible = false; continue; }
+        s.age += dt;
+        const k = s.age / 0.7;
+        s.mesh.scale.setScalar(L * (0.6 + k * 2.2));
+        (s.mesh.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - k);
+      }
+    },
+  };
+}

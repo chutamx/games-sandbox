@@ -55,7 +55,11 @@
     "gravity": -24,
     "followDistance": 3.5,
     "followCatchUpDistance": 22,
-    "followJumpHeight": 0.6
+    "followJumpHeight": 0.6,
+    "spinoArrivalX": 11.5,
+    "spinoArrivalZ": -8,
+    "spinoLeaveX": 24,
+    "spinoLeaveSeconds": 3.5
   },
   "entities": {
     "trexGalactico": {
@@ -728,6 +732,31 @@
           ]
         }
       ]
+    },
+    "spinosaurus": {
+      "name": "Espinosaurio",
+      "role": "npc",
+      "model": "assets/spinosaurus.glb",
+      "shape": {
+        "primitive": "capsule",
+        "size": [
+          1.6,
+          3.2,
+          1.6
+        ],
+        "color": "#3f8f6f"
+      },
+      "physics": {
+        "body": "dynamic",
+        "mass": 6
+      },
+      "stats": {
+        "speed": 5,
+        "jumpForce": 9
+      },
+      "tags": [
+        "spino"
+      ]
     }
   },
   "zones": {
@@ -792,6 +821,15 @@
         "freq": 440,
         "slideTo": 1760,
         "duration": 0.8
+      },
+      "volume": 0.5
+    },
+    "roar": {
+      "synth": {
+        "wave": "sawtooth",
+        "freq": 110,
+        "slideTo": 55,
+        "duration": 0.9
       },
       "volume": 0.5
     }

@@ -19,6 +19,9 @@ momento; los otros dos te siguen solos. Un anillo de luz bajo sus pies marca a q
 - **Velociraptor:** el más rápido del equipo y el que salta más alto. Su debilidad: **el agua lo
   frena mucho**. Tiene escamas color café anaranjado.
 - **Triceratops:** grande y fuerte, el más lento. Verde, con su gola y sus tres cuernos.
+- **Espinosaurios:** dinosaurios del océano, verdes, con una gran vela en la espalda y hocico de
+  cocodrilo. Viven en la Galaxia Acuática y creen que el escuadrón viene a robarles su comida (las
+  cajas de peces).
 
 Los tres son **dinosaurios de verdad en 3D**: caminan, corren y saltan moviendo las patas y la cola,
 y se quedan respirando cuando no se mueven. El Velociraptor y el Triceratops ya tienen animaciones
@@ -28,6 +31,12 @@ de ataque (mordida y embestida) que se usarán cuando llegue el combate.
 - **La nave se quedó sin gasolina galáctica.** Para recargarla, lleva a cualquier dino a la
   **plataforma rosa** frente a la manguera. Mientras haya un dino ahí, la gasolina sube (unos 4 % por
   segundo). Si se va, la carga se detiene. Arriba a la izquierda se ve la barra de gasolina.
+- **El Espinosaurio:** en cuanto la gasolina empieza a subir, un Espinosaurio sale del agua junto a
+  la gasolinera, mira al escuadrón y empieza una conversación (abajo, en un cuadro con su nombre):
+  - Espinosaurio: "¡Ladrones! ¡Se están robando nuestra comida!"
+  - T-Rex Galáctico: "¡Solo queremos gasolina galáctica!"
+  - Espinosaurio: "¡Es mentira!" (ruge, la pantalla tiembla)
+  - Espinosaurio: "¡Volveremos!" y se hunde en el océano.
 - Las plataformas de metal flotan sobre el océano. Si te caes al agua, puedes saltar para volver a subir.
 - **El agua ralentiza al Velociraptor:** dentro del agua pierde más de la mitad de su velocidad
   (va al 45 %). Al T-Rex y al Triceratops el agua no los frena.

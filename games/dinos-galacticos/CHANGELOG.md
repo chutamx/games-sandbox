@@ -2,6 +2,12 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v8 — El Espinosaurio
+- En cuanto empiezas a cargar gasolina, **un Espinosaurio sale del agua** (verde, con su gran vela).
+- Cree que les robas la comida: "¡Ladrones!". El T-Rex responde "¡Solo queremos gasolina
+  galáctica!", y el Espinosaurio ruge "¡Es mentira!", la pantalla tiembla y promete volver.
+- Las conversaciones salen abajo, en un cuadro con el nombre de quien habla.
+
 ## v7 — ¡Sin gasolina galáctica!
 - La nave se quedó sin gasolina. Lleva a cualquier dino a la **plataforma rosa** frente a la
   manguera y la gasolina empieza a subir. Si se va, se detiene.

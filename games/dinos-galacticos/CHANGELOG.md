@@ -2,6 +2,12 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v10 — ¡Oleadas de Espinosaurios!
+- Al **30 %** de gasolina, los Espinosaurios salen del agua alrededor de la gasolinera en
+  **oleadas**: 2, luego 3 (al 55 %) y luego 4 (al 80 %). "¡Ahí están los ladrones! ¡A ellos!"
+- Arriba se ve en qué oleada vas.
+- Si nadie está en la plataforma rosa, la barra de gasolina te avisa que vuelvas.
+
 ## v9 — ¡A pelear!
 - Cada dino tiene su golpe con **J** (o **X**): el T-Rex **muerde**, el Velociraptor da **patadas**
   rápidas y el Triceratops hace una **embestida** que manda a volar.

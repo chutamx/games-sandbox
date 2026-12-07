@@ -30,13 +30,18 @@ de ataque (mordida y embestida) que se usarán cuando llegue el combate.
 ## Reglas de juego
 - **La nave se quedó sin gasolina galáctica.** Para recargarla, lleva a cualquier dino a la
   **plataforma rosa** frente a la manguera. Mientras haya un dino ahí, la gasolina sube (unos 4 % por
-  segundo). Si se va, la carga se detiene. Arriba a la izquierda se ve la barra de gasolina.
+  segundo). Si se va, la carga se detiene y la barra avisa "¡vuelve a la plataforma rosa!".
+  Arriba a la izquierda se ve la barra de gasolina.
 - **El Espinosaurio:** en cuanto la gasolina empieza a subir, un Espinosaurio sale del agua junto a
   la gasolinera, mira al escuadrón y empieza una conversación (abajo, en un cuadro con su nombre):
   - Espinosaurio: "¡Ladrones! ¡Se están robando nuestra comida!"
   - T-Rex Galáctico: "¡Solo queremos gasolina galáctica!"
   - Espinosaurio: "¡Es mentira!" (ruge, la pantalla tiembla) y **ataca**.
   - Cuando lo vences: "¡Volveremos… con mis hermanos!" y se hunde en el océano.
+- **Oleadas:** al llegar la gasolina al **30 %**, los Espinosaurios cumplen su promesa y salen del
+  agua alrededor de la gasolinera en **oleadas**: 2 Espinosaurios al 30 %, 3 al 55 % y 4 al 80 %.
+  Atacan al dino que tengan más cerca. La gasolina sigue subiendo mientras haya un dino en la
+  plataforma rosa, así que hay que defenderla.
 - **Pelear:** cada dino tiene su golpe (tecla J o botón X):
   - **T-Rex Galáctico — Mordida:** golpe fuerte a media distancia.
   - **Velociraptor — Patadas:** golpes rápidos y cortos, uno tras otro.

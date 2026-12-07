@@ -59,12 +59,14 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
     wasFueling = fueling;
     if (fueling) {
       fuel = Math.min(100, fuel + fuelRate * dt);
+      checkWaves();
       if (fuel >= 100) {
         audio.play('fuelFull');
         events.emit('fuelFull');
       }
     }
-    ui.meter('fuel', `⛽ Gasolina galáctica ${Math.floor(fuel)} %${fueling ? ' ⬆' : ''}`, fuel / 100, '#ff3df0');
+    const hint = fueling ? ' ⬆' : fuel > 0 && fuel < 100 ? ' · ¡vuelve a la plataforma rosa!' : '';
+    ui.meter('fuel', `⛽ Gasolina galáctica ${Math.floor(fuel)} %${hint}`, fuel / 100, '#ff3df0');
   }
 
   // ------------------------------------------------------------------ water (B3)
@@ -118,6 +120,34 @@ export default defineGame(({ blueprint, world, input, events, audio, fx, ui, onU
       fx.burst(spino.position, '#d8f7ff', 30);
       spino.destroy();
     });
+  }
+
+  // ------------------------------------------------------------------ waves (B7)
+  let wave = 0;
+  function checkWaves() {
+    const due = num('waveStartAt', 30) + wave * num('waveEvery', 25);
+    if (wave < num('waveCount', 3) && fuel >= due) spawnWave();
+  }
+
+  function spawnWave() {
+    wave++;
+    const size = num('waveBaseSize', 2) + (wave - 1) * num('waveGrowth', 1);
+    const cx = num('waveCenterX', 0), cz = num('waveCenterZ', 0), r = num('waveRadius', 15);
+    const b = world.bounds;
+    const start = Math.random() * Math.PI * 2;
+    for (let i = 0; i < size; i++) {
+      const a = start + (i / size) * Math.PI * 2;
+      const x = Math.min(b.maxX - 2, Math.max(b.minX + 2, cx + Math.sin(a) * r));
+      const z = Math.min(b.maxZ - 2, Math.max(b.minZ + 2, cz + Math.cos(a) * r));
+      const spino = world.spawn('spinosaurus', { x, y: 1.6, z });
+      fighter(spino).fighting = true;
+      fx.burst(spino.position, '#d8f7ff', 30);
+    }
+    audio.play('wave');
+    fx.shake(0.4, 0.8);
+    ui.toast(`🌊 ¡Oleada ${wave} de ${num('waveCount', 3)}: ${size} Espinosaurios!`, 2.5);
+    ui.set('wave', `🌊 Oleada ${wave} de ${num('waveCount', 3)}`);
+    if (wave === 1) void ui.say('Espinosaurios', '¡Ahí están los ladrones! ¡A ellos!', { color: '#5fe0a8' });
   }
 
   // ------------------------------------------------------------------ combat (B6)

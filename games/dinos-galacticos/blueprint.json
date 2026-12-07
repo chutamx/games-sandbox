@@ -67,7 +67,15 @@
     "reviveSeconds": 6,
     "companionAggroRange": 9,
     "attackArc": 0.2,
-    "hitStun": 0.35
+    "hitStun": 0.35,
+    "waveStartAt": 30,
+    "waveEvery": 25,
+    "waveCount": 3,
+    "waveBaseSize": 2,
+    "waveGrowth": 1,
+    "waveCenterX": 0,
+    "waveCenterZ": -8,
+    "waveRadius": 15
   },
   "entities": {
     "trexGalactico": {
@@ -893,6 +901,15 @@
         "duration": 0.6
       },
       "volume": 0.45
+    },
+    "wave": {
+      "synth": {
+        "wave": "sawtooth",
+        "freq": 90,
+        "slideTo": 180,
+        "duration": 1.2
+      },
+      "volume": 0.5
     }
   },
   "scenes": [

@@ -33,6 +33,15 @@ momento; los otros dos te siguen solos. Un anillo de luz bajo sus pies marca a q
    aterrizó en un muelle de metal. Una pasarela lleva a la gasolinera espacial, llena de barriles de
    combustible neón verde, una manguera de gasolina rosa brillante y cajas de comida (peces).
    Alrededor hay plataformas pequeñas para saltar.
+   - Todo el metal tiene placas con remaches y rayones, y los bordes de las plataformas tienen
+     **luces de neón** (azul en el muelle y las plataformas, rosa en la gasolinera).
+   - La **nave** tiene cabina de cristal brillante, alas, aleta y dos motores encendidos.
+   - En el muelle hay **contenedores** de carga (dos abajo y uno encima) y **farolas** a los lados.
+   - La gasolinera tiene un **techo de neón** sobre la manguera, una pantalla y una **antena** con
+     una luz roja.
+   - Las plataformas flotantes tienen un brillo azul por debajo, como si flotaran con motores.
+   - En el océano hay **boyas** con luz amarilla y **peces** naranjas y celestes que saltan del agua
+     y salpican.
 
 ## Victoria y derrota
 - **Ganas** cuando cualquiera de los tres dinos llega a la manguera de la gasolinera espacial.

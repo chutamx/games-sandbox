@@ -2,6 +2,13 @@
 
 Escrito en lenguaje sencillo, de lo más nuevo a lo más viejo. Cada entrada corresponde a una versión.
 
+## v5 — La gasolinera cobra vida
+- El metal ahora tiene **placas con remaches y rayones**, y las plataformas tienen **bordes de neón**.
+- La **nave** tiene cabina brillante, alas, aleta y dos motores encendidos.
+- Llegaron **farolas**, **contenedores** de carga, un **techo de neón** sobre la manguera y una
+  **antena** con luz roja.
+- En el océano hay **boyas** con luz y **peces** que saltan y salpican.
+
 ## v4 — ¡Un cielo espacial y un océano vivo!
 - El cielo ahora es el **espacio**: estrellas que titilan, nebulosas de colores y tres planetas en el
   horizonte (el grande, naranja, con anillos).

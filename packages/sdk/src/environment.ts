@@ -478,7 +478,9 @@ void main() {
   col += uSunColor * (spec * 2.2 + glint * 1.5);
   float foam = smoothstep(0.72, 0.98, vCrest * 0.55 + detail.b * 0.75) * step(0.001, uHeight);
   foam *= 0.6 + 0.4 * sparkle;
-  foam = max(foam, smoothstep(0.25, 0.9, vRim) * (0.55 + 0.45 * detail.b));
+  // Streaky foam on the wall of parted water; the bowl inside turns deep and calm.
+  foam = max(foam, smoothstep(0.35, 1.0, vRim) * smoothstep(0.25, 0.75, detail.b + sparkle * 0.35) * 0.8);
+  col = mix(col, uShallow * 1.25, smoothstep(0.1, 0.8, vRim) * 0.5);
   col = mix(col, uDeep * 0.7, vHollow * 0.6);
   col = mix(col, uFoam, foam * 0.7);
   float alpha = mix(uOpacity, 1.0, clamp(fres + foam * 0.6, 0.0, 1.0));

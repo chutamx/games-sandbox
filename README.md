@@ -14,7 +14,7 @@ npm run dev:portal   # la consola (portada con la colección) en modo desarrollo
 npm run check        # validar → lint → typecheck → tests → build
 npm run smoke        # playtest headless (necesita Chromium de Playwright)
 npm run deploy       # check → arma dist/site (consola + juegos) → Cloudflare Pages (games-sandbox.chuta.mx)
-npm run deploy -- --branch mi-rama   # vista previa en https://mi-rama.games-sandbox.pages.dev
+npm run deploy -- --branch mi-rama   # vista previa en https://mi-rama.games-sandbox-d6q.pages.dev
 npm run deploy -- --dry-run          # igual, pero sin subir nada
 ```
 Controles: WASD/flechas o stick izquierdo para moverse · Espacio/Ⓐ para saltar · Shift/RB para sprint · Esc/Start para pausar.

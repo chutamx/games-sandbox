@@ -1,7 +1,7 @@
 /**
  * Publishes the portal (apps/portal, the console home page) plus every built game to Cloudflare
  * Pages, project `games-sandbox`. Branch `main` is production (games-sandbox.chuta.mx); any other
- * branch is a preview at https://<branch>.games-sandbox.pages.dev.
+ * branch is a preview at https://<branch>.games-sandbox-d6q.pages.dev.
  *
  *   1. runs `npm run check` (validate → lint → typecheck → tests → build of games and portal),
  *   2. assembles dist/site/: the portal at the root and one folder per game (its dist/),
@@ -20,6 +20,7 @@ import { join } from 'node:path';
 
 const PROJECT = 'games-sandbox';
 const WRANGLER = 'wrangler@4';
+const PREVIEW_HOST = 'games-sandbox-d6q.pages.dev'; // the project's pages.dev subdomain
 
 const root = join(import.meta.dirname, '..');
 const site = join(root, 'dist', 'site');
@@ -85,5 +86,5 @@ run('npx', ['--yes', WRANGLER, 'pages', 'deploy', 'dist/site', '--project-name',
 console.log(
   branch === 'main'
     ? '✓ deployed to production (games-sandbox.chuta.mx)'
-    : `✓ deployed preview: https://${branch}.${PROJECT}.pages.dev`,
+    : `✓ deployed preview: https://${branch}.${PREVIEW_HOST}`,
 );

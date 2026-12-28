@@ -1,6 +1,6 @@
 # Consola (portal)
 
-La portada del sitio publicado: una consola portátil azul con una pantalla táctil grande. Muestra
+La portada del sitio publicado: una consola portátil roja (los rojos de la Pokédex) con una pantalla táctil grande. Muestra
 el saludo al jugador, la **Colección** y el botón **Crear nuevo juego** (visible, todavía deshabilitado).
 
 - **Los juegos salen solos de `games/*`**: el título viene de `blueprint.json` (`game.title`) y la

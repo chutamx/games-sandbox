@@ -1,13 +1,26 @@
 /*
  * Games Sandbox console. Materials follow one light source (top left): upper edges catch light,
- * shadows fall down and right. The chassis is blue plastic; the screen is a backlit color LCD
+ * shadows fall down and right. The chassis is red plastic (the Pokédex reds); the screen is a backlit color LCD
  * where everything is touch. Animations only use transform and opacity.
  */
 :root {
-  --blue-hi: #6f9bff;
-  --blue: #2f62e6;
-  --blue-dark: #1b42ad;
-  --blue-deep: #0c2266;
+  /* Chassis plastic. Red (the Pokédex palette) by default; other colors in "Console colors". */
+  --case-hi: #ea3a3a;
+  --case: #d01f28;
+  --case-dark: #a80f1a;
+  --case-deep: #6b0710;
+  --case-glow: rgb(255 190 180 / 0.42);
+  --case-rim: rgb(255 160 150 / 0.35);
+  --case-shade: rgb(70 0 8 / 0.5);
+  --groove-dark: rgb(92 6 16 / 0.8);
+  --groove-light: rgb(255 150 140 / 0.6);
+  --engrave: rgb(90 4 14 / 0.55);
+  --engrave-lip: rgb(255 200 194 / 0.6);
+  --hole: #8f0d17;
+  --slot: #4a040b;
+  --slot-lip: rgb(255 170 160 / 0.45);
+  --label: #ffd9d4;
+  --label-shadow: 0 -1px 0 rgb(90 4 14 / 0.6);
   --slate-hi: #3b4058;
   --slate: #262a3c;
   --slate-dark: #14161f;
@@ -48,7 +61,7 @@ body {
 }
 
 body {
-  background: var(--blue-dark);
+  background: var(--case-dark);
   font-family: var(--font-pixel);
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
@@ -121,12 +134,12 @@ ul {
   height: 100%;
   padding: calc(12px + env(safe-area-inset-top)) var(--pad) calc(14px + env(safe-area-inset-bottom));
   background:
-    radial-gradient(120% 42% at 8% 0, rgb(200 220 255 / 0.42), transparent 62%),
-    linear-gradient(165deg, var(--blue-hi), var(--blue) 34%, var(--blue-dark));
+    radial-gradient(120% 42% at 8% 0, var(--case-glow), transparent 62%),
+    linear-gradient(165deg, var(--case-hi), var(--case) 34%, var(--case-dark));
   box-shadow:
     inset 0 2px 2px rgb(255 255 255 / 0.45),
-    inset 3px 0 5px rgb(170 200 255 / 0.35),
-    inset -4px -6px 10px rgb(5 15 60 / 0.5);
+    inset 3px 0 5px var(--case-rim),
+    inset -4px -6px 10px var(--case-shade);
 }
 
 /* Away from the phone it is an object resting on a desk. */
@@ -145,10 +158,10 @@ ul {
     padding-bottom: 20px;
     box-shadow:
       0 34px 70px rgb(0 0 0 / 0.55),
-      0 7px 0 var(--blue-deep),
+      0 7px 0 var(--case-deep),
       inset 0 2px 2px rgb(255 255 255 / 0.45),
-      inset 3px 0 5px rgb(170 200 255 / 0.35),
-      inset -4px -6px 10px rgb(5 15 60 / 0.5);
+      inset 3px 0 5px var(--case-rim),
+      inset -4px -6px 10px var(--case-shade);
   }
 }
 
@@ -169,7 +182,7 @@ ul {
   bottom: 0;
   left: calc(var(--pad) * -1);
   height: 4px;
-  background: linear-gradient(rgb(8 24 80 / 0.75) 0 2px, rgb(180 205 255 / 0.55) 2px);
+  background: linear-gradient(var(--groove-dark) 0 2px, var(--groove-light) 2px);
 }
 
 .leds {
@@ -184,7 +197,7 @@ ul {
   border-radius: 50%;
   background: radial-gradient(circle at 35% 28%, rgb(255 255 255 / 0.55), transparent 32%), var(--dim);
   box-shadow:
-    0 0 0 2px var(--blue-deep),
+    0 0 0 2px var(--case-deep),
     0 3px 0 rgb(255 255 255 / 0.22),
     inset 0 -2px 3px rgb(0 0 0 / 0.45);
 }
@@ -239,10 +252,10 @@ ul {
   font-weight: 600;
   text-transform: uppercase;
   /* Engraved: dark top edge, light bottom edge. */
-  color: rgb(10 30 100 / 0.55);
+  color: var(--engrave);
   text-shadow:
-    0 1px 0 rgb(190 212 255 / 0.65),
-    0 -1px 0 rgb(5 15 60 / 0.35);
+    0 1px 0 var(--engrave-lip),
+    0 -1px 0 var(--case-shade);
 }
 
 .brand-name {
@@ -267,8 +280,8 @@ ul {
   height: 9px;
   border-radius: 50%;
   background:
-    linear-gradient(35deg, transparent 44%, #24305a 45% 55%, transparent 56%),
-    linear-gradient(150deg, #a9bde8, #5f74ad);
+    linear-gradient(35deg, transparent 44%, #55534c 45% 55%, transparent 56%),
+    linear-gradient(150deg, #e4e1d8, #9a978c);
   box-shadow:
     inset 0 1px 1px rgb(0 0 0 / 0.4),
     0 1px 0 rgb(255 255 255 / 0.5);
@@ -284,7 +297,7 @@ ul {
   border-radius: 14px 14px 46px 14px;
   background: linear-gradient(160deg, var(--slate-hi), var(--slate) 55%, var(--slate-dark));
   box-shadow:
-    0 5px 8px rgb(5 15 60 / 0.55),
+    0 5px 8px var(--case-shade),
     0 -1px 0 rgb(255 255 255 / 0.4),
     inset 0 1px 0 rgb(255 255 255 / 0.14);
 }
@@ -936,13 +949,13 @@ ul {
 }
 
 .key-label {
-  color: rgb(10 30 100 / 0.78);
+  color: var(--label);
   font-family: var(--font-label);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  text-shadow: 0 1px 0 rgb(190 212 255 / 0.6);
+  text-shadow: var(--label-shadow);
 }
 
 .key {
@@ -964,7 +977,7 @@ ul {
   inset: -5px;
   z-index: -1;
   border-radius: 50%;
-  background: linear-gradient(var(--blue-deep), #14348d);
+  background: linear-gradient(var(--case-deep), var(--hole));
   box-shadow:
     inset 0 2px 4px rgb(0 0 0 / 0.6),
     0 1px 0 rgb(255 255 255 / 0.3);
@@ -1014,10 +1027,137 @@ ul {
   width: 6px;
   height: 46px;
   border-radius: 3px;
-  background: linear-gradient(var(--blue-deep), #0a1c55);
+  background: linear-gradient(var(--case-deep), var(--slot));
   box-shadow:
     inset 0 2px 3px rgb(0 0 0 / 0.65),
-    0 1px 0 rgb(190 212 255 / 0.45);
+    0 1px 0 var(--slot-lip);
+}
+
+/* ---------- Console colors (html[data-color]); red is :root ---------- */
+[data-color='azul'] {
+  --case-hi: #6f9bff;
+  --case: #2f62e6;
+  --case-dark: #1b42ad;
+  --case-deep: #0c2266;
+  --case-glow: rgb(200 220 255 / 0.42);
+  --case-rim: rgb(170 200 255 / 0.35);
+  --case-shade: rgb(5 15 60 / 0.5);
+  --groove-dark: rgb(8 24 80 / 0.75);
+  --groove-light: rgb(180 205 255 / 0.55);
+  --engrave: rgb(10 30 100 / 0.55);
+  --engrave-lip: rgb(190 212 255 / 0.65);
+  --hole: #14348d;
+  --slot: #0a1c55;
+  --slot-lip: rgb(190 212 255 / 0.45);
+  --label: #dce7ff;
+  --label-shadow: 0 -1px 0 rgb(5 15 60 / 0.6);
+}
+
+[data-color='verde'] {
+  --case-hi: #5fd17a;
+  --case: #2c9e4b;
+  --case-dark: #1d7536;
+  --case-deep: #0b3d1a;
+  --case-glow: rgb(200 255 210 / 0.4);
+  --case-rim: rgb(170 240 185 / 0.35);
+  --case-shade: rgb(0 40 12 / 0.5);
+  --groove-dark: rgb(6 50 20 / 0.8);
+  --groove-light: rgb(170 240 185 / 0.55);
+  --engrave: rgb(5 50 18 / 0.55);
+  --engrave-lip: rgb(200 255 210 / 0.6);
+  --hole: #145c28;
+  --slot: #062a10;
+  --slot-lip: rgb(170 240 185 / 0.45);
+  --label: #dcffe4;
+  --label-shadow: 0 -1px 0 rgb(0 40 12 / 0.6);
+}
+
+[data-color='amarillo'] {
+  --case-hi: #ffe066;
+  --case: #f5c400;
+  --case-dark: #c99700;
+  --case-deep: #6e5100;
+  --case-glow: rgb(255 250 210 / 0.5);
+  --case-rim: rgb(255 240 180 / 0.4);
+  --case-shade: rgb(80 55 0 / 0.45);
+  --groove-dark: rgb(110 80 0 / 0.7);
+  --groove-light: rgb(255 245 190 / 0.7);
+  --engrave: rgb(100 70 0 / 0.6);
+  --engrave-lip: rgb(255 250 220 / 0.7);
+  --hole: #9a7400;
+  --slot: #5a4200;
+  --slot-lip: rgb(255 240 180 / 0.5);
+  /* Light plastic: labels go dark, with a light lower lip. */
+  --label: #5a4200;
+  --label-shadow: 0 1px 0 rgb(255 250 220 / 0.6);
+}
+
+[data-color='morado'] {
+  --case-hi: #a77bff;
+  --case: #7b45e0;
+  --case-dark: #5a2db0;
+  --case-deep: #2e1266;
+  --case-glow: rgb(225 205 255 / 0.42);
+  --case-rim: rgb(200 175 255 / 0.35);
+  --case-shade: rgb(25 5 60 / 0.5);
+  --groove-dark: rgb(40 12 90 / 0.8);
+  --groove-light: rgb(205 180 255 / 0.55);
+  --engrave: rgb(35 10 80 / 0.55);
+  --engrave-lip: rgb(225 205 255 / 0.6);
+  --hole: #45209a;
+  --slot: #1f0a4d;
+  --slot-lip: rgb(205 180 255 / 0.45);
+  --label: #eadcff;
+  --label-shadow: 0 -1px 0 rgb(25 5 60 / 0.6);
+}
+
+/* Color picker on the home screen: round plastic dots, the chosen one ringed. */
+.colors {
+  display: grid;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.colors-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.colors-head strong {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.swatch {
+  position: relative;
+  width: var(--target);
+  height: var(--target);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.55), transparent 34%),
+    linear-gradient(155deg, var(--sw-hi), var(--sw) 60%, var(--sw-dark));
+  box-shadow:
+    inset 0 -3px 4px rgb(0 0 0 / 0.3),
+    2px 2px 0 rgb(0 0 0 / 0.45);
+}
+
+.swatch[aria-pressed='true'] {
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+.swatch:active {
+  transform: translate(2px, 2px);
+  box-shadow: inset 0 -3px 4px rgb(0 0 0 / 0.3);
 }
 
 /* Short or narrow phones: the screen keeps the room. */

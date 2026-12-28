@@ -53,3 +53,16 @@ describe('parseDesign', () => {
     }
   });
 });
+
+describe('console colors', () => {
+  it('red is the default and every color has a theme in styles.css', async () => {
+    const { colors, colorById, DEFAULT_COLOR } = await import('../src/colors.ts');
+    const css = readFileSync(join(import.meta.dirname, '../src/styles.css'), 'utf8');
+    expect(DEFAULT_COLOR).toBe('rojo');
+    expect(colorById('no-existe').id).toBe('rojo');
+    expect(colors.map((c) => c.id)).toContain('azul');
+    for (const c of colors.filter((c) => c.id !== DEFAULT_COLOR)) {
+      expect(css, c.id).toContain(`[data-color='${c.id}']`);
+    }
+  });
+});

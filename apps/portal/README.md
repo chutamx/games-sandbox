@@ -8,6 +8,9 @@ el saludo al jugador, la **Colección** y el botón **Crear nuevo juego** (visib
   aparece en la colección sin tocar el portal.
 - **Portadas**: `src/covers/<slug>.png`, 160×100 px, a partir de una captura del juego sin el HUD.
   Se muestran pixeladas a propósito. Si falta, se usa el dino de la consola.
+- **Color de la consola**: rojo por defecto; azul, verde, amarillo y morado se eligen en Inicio y se
+  recuerdan en ese dispositivo. La lista está en `src/colors.ts` y cada color tiene su tema
+  `[data-color='…']` en `src/styles.css` (un test verifica que no falte ninguno).
 - **Jugador**: `src/player.ts` (siempre Mateo hasta que exista el login, Fase 2).
 - **Rutas** con `#`: `#/` Inicio · `#/coleccion` · `#/juego/<slug>`. El botón físico Atrás vuelve a
   la pantalla anterior sin salir de la consola; Inicio regresa al saludo.

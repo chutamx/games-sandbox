@@ -1,6 +1,7 @@
 import '@fontsource/departure-mono/latin-400.css';
 import '@fontsource/saira-condensed/latin-600.css';
 import './styles.css';
+import { COLOR_KEY, colorById, colors } from './colors.ts';
 import { games, type GameCard } from './games.ts';
 import { dino, icons } from './icons.ts';
 import { player } from './player.ts';
@@ -53,6 +54,47 @@ const createButton = (variant: 'tile' | 'slot') =>
     <span class="badge">${icons.lock} Pronto</span>
   </button>`;
 
+let color = colorById(readColor());
+
+function readColor(): string | null {
+  try {
+    return localStorage.getItem(COLOR_KEY);
+  } catch {
+    return null; // private mode or storage blocked: stay red
+  }
+}
+
+function applyColor(id: string) {
+  color = colorById(id);
+  document.documentElement.dataset.color = color.id;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color.theme);
+  try {
+    localStorage.setItem(COLOR_KEY, color.id);
+  } catch {
+    // the color still changes for this visit
+  }
+  for (const sw of document.querySelectorAll<HTMLButtonElement>('[data-color-id]')) {
+    sw.setAttribute('aria-pressed', String(sw.dataset.colorId === color.id));
+  }
+  const name = document.getElementById('color-name');
+  if (name) name.textContent = color.name;
+}
+
+function colorPicker(): string {
+  const swatches = colors
+    .map(
+      (c) => `<button type="button" class="swatch" data-color-id="${c.id}" aria-label="${c.name}"
+        aria-pressed="${c.id === color.id}"
+        style="--sw-hi:${c.swatch[0]};--sw:${c.swatch[1]};--sw-dark:${c.swatch[2]}"></button>`,
+    )
+    .join('');
+  return `
+    <section class="colors" aria-labelledby="colors-title">
+      <p class="colors-head"><span id="colors-title">Color de la consola</span><strong id="color-name">${color.name}</strong></p>
+      <div class="swatches" role="group" aria-labelledby="colors-title">${swatches}</div>
+    </section>`;
+}
+
 function homeView(): string {
   const stack = games
     .slice(0, 3)
@@ -74,6 +116,7 @@ function homeView(): string {
         <span class="tile-go">${icons.next}</span>
       </a>
       ${createButton('tile')}
+      ${colorPicker()}
     </section>`;
 }
 
@@ -186,6 +229,11 @@ $('#key-home').addEventListener('click', () => {
 });
 
 view.addEventListener('click', (event) => {
+  const swatch = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-color-id]');
+  if (swatch) {
+    applyColor(swatch.dataset.colorId!);
+    return;
+  }
   const soon = (event.target as HTMLElement).closest('[data-soon]');
   if (!soon) return;
   toast.textContent = 'Muy pronto podrás crear tus propios juegos aquí.';
@@ -209,4 +257,5 @@ for (const [sel, icon] of [
 ] as const) {
   $(sel).insertAdjacentHTML('afterbegin', icon);
 }
+applyColor(color.id);
 render(route);

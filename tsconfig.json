@@ -5,6 +5,8 @@
     "packages/*/test/**/*.ts",
     "packages/*/scripts/**/*.ts",
     "games/*/src/**/*.ts",
-    "scripts/**/*.ts"
+    "scripts/**/*.ts",
+    "apps/*/src/**/*.ts",
+    "apps/*/test/**/*.ts"
   ]
 }

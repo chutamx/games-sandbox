@@ -48,7 +48,8 @@ Lee antes de tocar un juego: [docs/sdk.md](docs/sdk.md) · [docs/blueprint.md](d
 | `npm run smoke [-- <slug>]` | Playtest headless: arranca, mueve al jugador, falla ante errores, guarda captura en `screenshots/` |
 | `npm run validate [-- <ruta>]` | Solo valida blueprints |
 | `npm run schema` | Regenera `packages/blueprint/blueprint.schema.json` |
-| `npm run deploy [-- --dry-run]` | `check` → arma `dist/site` (juegos + portada) → publica en Cloudflare Pages. Publicar es hacia afuera: solo cuando el creador lo pida |
+| `npm run dev:portal` | Sirve la consola (`apps/portal`: portada con la colección) con recarga en caliente |
+| `npm run deploy [-- --branch <rama>] [--dry-run]` | `check` → arma `dist/site` (consola + juegos) → Cloudflare Pages. Sin `--branch` publica a producción (`main`); con `--branch` es una vista previa. Publicar es hacia afuera: solo cuando el creador lo pida |
 
 ## Crear un juego nuevo (hasta que exista `gs new` en la Fase 1)
 Copia `games/mateo-raptor` a `games/<slug>`, cambia `name` en `package.json`, `game.slug` en el

@@ -1,0 +1,1088 @@
+/*
+ * Games Sandbox console. Materials follow one light source (top left): upper edges catch light,
+ * shadows fall down and right. The chassis is blue plastic; the screen is a backlit color LCD
+ * where everything is touch. Animations only use transform and opacity.
+ */
+:root {
+  --blue-hi: #6f9bff;
+  --blue: #2f62e6;
+  --blue-dark: #1b42ad;
+  --blue-deep: #0c2266;
+  --slate-hi: #3b4058;
+  --slate: #262a3c;
+  --slate-dark: #14161f;
+  --screen-top: #16214a;
+  --screen: #0e1530;
+  --ink: #eef3ff;
+  --ink-soft: #a9b8de;
+  --ink-dim: #6a79a3;
+  --line: rgb(169 184 222 / 0.16);
+  --yellow: #ffd23e;
+  --green: #5cff7a;
+  --berry-hi: #ff6aa6;
+  --berry: #e2347a;
+  --berry-side: #7d0f3d;
+  --cream-hi: #fffdf6;
+  --cream: #d6d2c5;
+  --cream-side: #7d7a70;
+  --rubber-hi: #4a5068;
+  --rubber: #2b2f40;
+  --rubber-side: #0b0c12;
+
+  --font-label: 'Saira Condensed', 'Arial Narrow', sans-serif;
+  --font-pixel: 'Departure Mono', ui-monospace, monospace;
+  --target: 48px;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--blue-dark);
+  font-family: var(--font-pixel);
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+a {
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+h1,
+h2,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+.px-icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
+/* ---------- Stage and chassis ---------- */
+.stage {
+  display: grid;
+  /* A fixed row: the device fills the viewport and the screen scrolls inside, never the page. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: 100dvh;
+  min-height: 560px;
+}
+
+.device {
+  --pad: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  padding: calc(12px + env(safe-area-inset-top)) var(--pad) calc(14px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 42% at 8% 0, rgb(200 220 255 / 0.42), transparent 62%),
+    linear-gradient(165deg, var(--blue-hi), var(--blue) 34%, var(--blue-dark));
+  box-shadow:
+    inset 0 2px 2px rgb(255 255 255 / 0.45),
+    inset 3px 0 5px rgb(170 200 255 / 0.35),
+    inset -4px -6px 10px rgb(5 15 60 / 0.5);
+}
+
+/* Away from the phone it is an object resting on a desk. */
+@media (min-width: 620px) {
+  .stage {
+    padding: 28px;
+    background: radial-gradient(circle at 40% 18%, #4d5566, #20242c 72%);
+  }
+
+  .device {
+    --pad: 22px;
+    width: 540px;
+    max-height: 940px;
+    border-radius: 28px 28px 84px 28px;
+    padding-top: 16px;
+    padding-bottom: 20px;
+    box-shadow:
+      0 34px 70px rgb(0 0 0 / 0.55),
+      0 7px 0 var(--blue-deep),
+      inset 0 2px 2px rgb(255 255 255 / 0.45),
+      inset 3px 0 5px rgb(170 200 255 / 0.35),
+      inset -4px -6px 10px rgb(5 15 60 / 0.5);
+  }
+}
+
+/* ---------- Top strip: LEDs, wordmark, screws ---------- */
+.top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 2px 2px 14px;
+}
+
+/* A molded groove: dark slot with a lit lower lip. */
+.top::after {
+  content: '';
+  position: absolute;
+  right: calc(var(--pad) * -1);
+  bottom: 0;
+  left: calc(var(--pad) * -1);
+  height: 4px;
+  background: linear-gradient(rgb(8 24 80 / 0.75) 0 2px, rgb(180 205 255 / 0.55) 2px);
+}
+
+.leds {
+  display: flex;
+  gap: 10px;
+}
+
+.led {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, rgb(255 255 255 / 0.55), transparent 32%), var(--dim);
+  box-shadow:
+    0 0 0 2px var(--blue-deep),
+    0 3px 0 rgb(255 255 255 / 0.22),
+    inset 0 -2px 3px rgb(0 0 0 / 0.45);
+}
+
+.led::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 48% 46%, #fff 6%, var(--bright) 26%, transparent 68%);
+  opacity: 0;
+}
+
+.led.lit::after {
+  opacity: 0.95;
+}
+
+.led.blink::after {
+  animation: blink 420ms steps(2) 1;
+}
+
+.green {
+  --dim: #14561f;
+  --bright: var(--green);
+}
+
+.yellow {
+  --dim: #7a5605;
+  --bright: var(--yellow);
+}
+
+.red {
+  --dim: #6d0b10;
+  --bright: #ff5b45;
+}
+
+@keyframes blink {
+  0% {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.brand {
+  display: grid;
+  flex: 1;
+  justify-items: end;
+  line-height: 1;
+  font-family: var(--font-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  /* Engraved: dark top edge, light bottom edge. */
+  color: rgb(10 30 100 / 0.55);
+  text-shadow:
+    0 1px 0 rgb(190 212 255 / 0.65),
+    0 -1px 0 rgb(5 15 60 / 0.35);
+}
+
+.brand-name {
+  font-size: 22px;
+  font-style: italic;
+  letter-spacing: 0.06em;
+}
+
+.brand-sub {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+}
+
+.screws {
+  display: grid;
+  gap: 8px;
+}
+
+.screws i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background:
+    linear-gradient(35deg, transparent 44%, #24305a 45% 55%, transparent 56%),
+    linear-gradient(150deg, #a9bde8, #5f74ad);
+  box-shadow:
+    inset 0 1px 1px rgb(0 0 0 / 0.4),
+    0 1px 0 rgb(255 255 255 / 0.5);
+}
+
+/* ---------- Bezel ---------- */
+.bezel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 12px 0;
+  border-radius: 14px 14px 46px 14px;
+  background: linear-gradient(160deg, var(--slate-hi), var(--slate) 55%, var(--slate-dark));
+  box-shadow:
+    0 5px 8px rgb(5 15 60 / 0.55),
+    0 -1px 0 rgb(255 255 255 / 0.4),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+
+.bezel-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 4px;
+  color: #7f87a3;
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.power-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+}
+
+/* ---------- Screen ---------- */
+.screen {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 3px solid #05060a;
+  border-radius: 8px;
+  background:
+    radial-gradient(90% 60% at 50% 0, rgb(70 110 220 / 0.28), transparent 70%),
+    linear-gradient(170deg, var(--screen-top), var(--screen) 60%);
+  color: var(--ink);
+  box-shadow: 0 1px 0 1px rgb(255 255 255 / 0.1);
+}
+
+/* Pixel grid, inner shadow of the frame and a reflection on the glass. Never blocks touches. */
+.glass {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      118deg,
+      rgb(255 255 255 / 0.07) 0 14%,
+      transparent 14.2% 19%,
+      rgb(255 255 255 / 0.035) 19.2% 23%,
+      transparent 23.2%
+    ),
+    repeating-linear-gradient(rgb(0 0 0 / 0.14) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 4px 12px rgb(0 0 0 / 0.55);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px 7px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.who-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--yellow);
+}
+
+.status-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.battery {
+  position: relative;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 2px solid currentColor;
+}
+
+.battery::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: -5px;
+  width: 3px;
+  height: 4px;
+  background: currentColor;
+}
+
+.battery i {
+  width: 4px;
+  height: 6px;
+  background: var(--green);
+}
+
+.view {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.view::-webkit-scrollbar {
+  display: none;
+}
+
+.view.enter > * {
+  animation: enter 260ms steps(4) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* In-screen tab bar, like a tablet app. */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 2px solid var(--line);
+  background: rgb(8 12 30 / 0.55);
+}
+
+.tabs a {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  align-content: center;
+  min-height: 58px;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.tabs .px-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.tabs a[aria-current='page'] {
+  color: var(--yellow);
+}
+
+.tabs a[aria-current='page'] span {
+  border-bottom: 2px solid currentColor;
+}
+
+.tabs a:active {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.toast {
+  position: absolute;
+  right: 14px;
+  bottom: 72px;
+  left: 14px;
+  z-index: 2;
+  padding: 12px 14px;
+  border: 2px solid var(--yellow);
+  background: #1b2552;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.45);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 160ms steps(3),
+    transform 160ms steps(3);
+  pointer-events: none;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Home ---------- */
+.home {
+  display: grid;
+  gap: 14px;
+}
+
+.hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 0 6px;
+}
+
+.eyebrow {
+  color: var(--yellow);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  margin: 6px 0 4px;
+  font-size: clamp(30px, 9vw, 40px);
+  font-weight: 400;
+  line-height: 1.05;
+  text-shadow: 3px 3px 0 rgb(0 0 0 / 0.45);
+}
+
+.lead {
+  color: var(--ink-soft);
+  font-size: 16px;
+}
+
+.hero-dino {
+  flex: none;
+  color: var(--green);
+  filter: drop-shadow(3px 3px 0 rgb(0 0 0 / 0.45));
+}
+
+.hero-dino .dino {
+  display: block;
+  width: 84px;
+  height: auto;
+  animation: bob 1.2s steps(2) infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* Tiles are touch cards with a hard pixel shadow that "presses" flat. */
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 92px;
+  padding: 14px;
+  border: 2px solid var(--line);
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.4);
+  text-align: left;
+  transition: transform 60ms steps(2);
+}
+
+.tile:active:not([aria-disabled='true']) {
+  box-shadow: none;
+  transform: translate(4px, 4px);
+}
+
+.tile-text,
+.create-text {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+}
+
+.tile strong,
+.create-text strong {
+  font-size: 19px;
+  font-weight: 400;
+}
+
+.tile small,
+.create-text small {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.tile-go {
+  color: var(--yellow);
+  font-size: 18px;
+}
+
+.mini-stack {
+  display: flex;
+  flex: none;
+}
+
+.mini-cover {
+  display: block;
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  border: 2px solid #05060a;
+  image-rendering: pixelated;
+  box-shadow: 2px 2px 0 rgb(0 0 0 / 0.4);
+}
+
+.mini-cover + .mini-cover {
+  margin-left: -26px;
+  transform: rotate(5deg) translateY(4px);
+}
+
+/* "Coming soon": visibly there, clearly not available. Tapping explains why. */
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.tile-create {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-dim);
+}
+
+.tile-create .create-text strong {
+  color: var(--ink-soft);
+}
+
+.tile-create .tile-go {
+  color: var(--ink-dim);
+}
+
+.create-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 2px dashed var(--ink-dim);
+  font-size: 22px;
+}
+
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 2px solid currentColor;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+/* ---------- Collection ---------- */
+.screen-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 14px 0 16px;
+}
+
+.screen-head h1 {
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.screen-head p {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.carts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 18px 16px;
+}
+
+.carts > li {
+  display: grid;
+}
+
+/* Cartridge: grey plastic with grip ridges, a cut corner, the sticker and an insert arrow. */
+.cart {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 10px 10px 8px;
+  filter: drop-shadow(4px 4px 0 rgb(0 0 0 / 0.45));
+  transition: transform 60ms steps(2);
+}
+
+.cart::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.5), transparent 30%),
+    linear-gradient(170deg, #cfd2dc, #a6aab8 62%, #8c90a0);
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+}
+
+.cart:active {
+  filter: none;
+  transform: translate(4px, 4px);
+}
+
+.cart-ridges {
+  width: 62%;
+  height: 10px;
+  background: repeating-linear-gradient(90deg, rgb(60 64 80 / 0.45) 0 2px, transparent 2px 5px);
+}
+
+.cart-label {
+  display: grid;
+  width: 100%;
+  border: 2px solid #3d4152;
+  background: #f4f1e6;
+}
+
+.cart-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.cart-title {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 6px;
+  background: var(--screen);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.cart-arrow {
+  width: 16px;
+  height: 9px;
+  background: #6b6f80;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.cart-slot {
+  display: grid;
+  gap: 10px;
+  place-items: center;
+  align-content: center;
+  min-height: 100%;
+  padding: 16px 10px;
+  border: 2px dashed var(--ink-dim);
+  color: var(--ink-dim);
+  text-align: center;
+}
+
+.cart-slot .create-icon {
+  border: 0;
+}
+
+.cart-slot .create-text strong {
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+/* ---------- Game page ---------- */
+.game {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  min-height: 44px;
+  padding-right: 10px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.game-cover {
+  border: 3px solid #05060a;
+  box-shadow: 5px 5px 0 rgb(0 0 0 / 0.45);
+}
+
+.big-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.game h1 {
+  margin-top: 6px;
+  font-size: clamp(26px, 7.5vw, 34px);
+  font-weight: 400;
+  line-height: 1.1;
+  text-shadow: 3px 3px 0 rgb(0 0 0 / 0.45);
+}
+
+.subtitle {
+  margin-top: -6px;
+  color: var(--yellow);
+  font-size: 15px;
+}
+
+.game h2 {
+  margin-top: 10px;
+  color: var(--yellow);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.game p {
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* The big Play key: berry plastic that sinks when pressed. */
+.play {
+  --travel: 5px;
+  position: relative;
+  display: block;
+  height: 60px;
+  margin: 8px 0 2px;
+  border-radius: 14px;
+  background: var(--berry-side);
+}
+
+.play-cap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: inherit;
+  background: linear-gradient(155deg, var(--berry-hi), var(--berry) 68%);
+  color: #fff;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  text-shadow: 2px 2px 0 rgb(90 0 40 / 0.5);
+  box-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / 0.5),
+    inset 0 -2px 3px rgb(0 0 0 / 0.25);
+  transform: translateY(calc(var(--travel) * -1));
+  transition: transform 90ms ease-out;
+}
+
+.play:active .play-cap {
+  transform: none;
+  transition-duration: 30ms;
+}
+
+.play .px-icon {
+  font-size: 18px;
+}
+
+.touch-note {
+  display: none;
+}
+
+/* Only touch devices: the games still need a keyboard or a gamepad. */
+@media (hover: none) and (pointer: coarse) {
+  .touch-note {
+    display: block;
+    padding: 10px 12px;
+    border-left: 4px solid var(--yellow);
+    background: rgb(255 210 62 / 0.08);
+    font-size: 13px !important;
+  }
+}
+
+.controls-list {
+  display: grid;
+  border-top: 2px solid var(--line);
+}
+
+.control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 2px solid var(--line);
+  font-size: 14px;
+}
+
+.control dt {
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.control dd {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  text-align: right;
+}
+
+.control kbd {
+  padding: 3px 7px;
+  border: 2px solid var(--ink-dim);
+  border-bottom-width: 4px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.control dd span {
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+
+/* ---------- Physical controls below the screen ---------- */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 0 10px;
+}
+
+.keys {
+  display: flex;
+  gap: 26px;
+}
+
+.key-group {
+  isolation: isolate;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.key-label {
+  color: rgb(10 30 100 / 0.78);
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgb(190 212 255 / 0.6);
+}
+
+.key {
+  --travel: 4px;
+  --cap-hi: var(--rubber-hi);
+  --cap: var(--rubber);
+  --cap-ink: #e9ecf6;
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--rubber-side);
+}
+
+/* The hole molded into the chassis around the key. */
+.key::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  z-index: -1;
+  border-radius: 50%;
+  background: linear-gradient(var(--blue-deep), #14348d);
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.6),
+    0 1px 0 rgb(255 255 255 / 0.3);
+}
+
+.key-cream {
+  --cap-hi: var(--cream-hi);
+  --cap: var(--cream);
+  --cap-ink: #3a3b3f;
+  background: var(--cream-side);
+}
+
+.key-cap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(155deg, var(--cap-hi), var(--cap) 68%);
+  color: var(--cap-ink);
+  font-size: 20px;
+  box-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / 0.45),
+    inset 0 -2px 3px rgb(0 0 0 / 0.28);
+  transform: translateY(calc(var(--travel) * -1));
+  transition: transform 90ms ease-out;
+}
+
+.key:active:not(:disabled) .key-cap {
+  transform: none;
+  transition-duration: 30ms;
+}
+
+.key:disabled .key-cap > * {
+  opacity: 0.35;
+}
+
+/* Speaker: diagonal slots, a classic of handhelds. */
+.speaker {
+  display: flex;
+  gap: 7px;
+  transform: rotate(-28deg);
+}
+
+.speaker i {
+  display: block;
+  width: 6px;
+  height: 46px;
+  border-radius: 3px;
+  background: linear-gradient(var(--blue-deep), #0a1c55);
+  box-shadow:
+    inset 0 2px 3px rgb(0 0 0 / 0.65),
+    0 1px 0 rgb(190 212 255 / 0.45);
+}
+
+/* Short or narrow phones: the screen keeps the room. */
+@media (max-height: 700px), (max-width: 350px) {
+  .device {
+    --pad: 12px;
+    gap: 10px;
+  }
+
+  .top {
+    padding-bottom: 10px;
+  }
+
+  .brand-name {
+    font-size: 19px;
+  }
+
+  .hero-dino .dino {
+    width: 64px;
+  }
+
+  .hero {
+    padding-top: 6px;
+  }
+
+  .hero h1 {
+    font-size: 28px;
+  }
+
+  .home {
+    gap: 12px;
+  }
+
+  .tile {
+    min-height: 76px;
+    padding: 10px 12px;
+  }
+
+  .mini-cover,
+  .create-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .tile strong,
+  .create-text strong {
+    font-size: 17px;
+  }
+
+  .key {
+    width: 46px;
+    height: 46px;
+  }
+
+  .speaker i {
+    height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

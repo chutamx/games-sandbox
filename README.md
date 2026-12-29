@@ -6,11 +6,14 @@ diversión; un agente mantiene sincronizados el documento de diseño humano y el
 > Estado: **Fase 0**, contrato SDK + blueprint y un juego de referencia jugable. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Inicio rápido
+Requiere Node 22 (`.nvmrc`): `nvm use` en la carpeta del repo.
 ```bash
 npm install
 npm run dev          # abre Raptor de la Jungla en http://localhost:5173
 npm run check        # validar → lint → typecheck → tests → build
 npm run smoke        # playtest headless (necesita Chromium de Playwright)
+npm run deploy       # check → arma dist/site (juegos + portada) → Cloudflare Pages (games-sandbox.chuta.mx)
+npm run deploy -- --dry-run   # igual, pero sin subir nada
 ```
 Controles: WASD/flechas o stick izquierdo para moverse · Espacio/Ⓐ para saltar · Shift/RB para sprint · Esc/Start para pausar.
 
@@ -21,7 +24,7 @@ packages/
   sdk/         @games-sandbox/sdk: runtime (Three.js + Rapier3D + Howler + Gamepad) tras una API mínima
 games/
   mateo-raptor/  juego de referencia: design.md (Capa 1) · blueprint.json + src/ (Capa 2)
-scripts/       validate-blueprints · check-game-sources (APIs prohibidas) · smoke-test
+scripts/       validate-blueprints · check-game-sources (APIs prohibidas) · smoke-test · deploy
 docs/          ROADMAP · ARCHITECTURE (+ ADRs) · sdk · blueprint · experiments/
 CLAUDE.md      System Context del agente (Capa 2)
 ```

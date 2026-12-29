@@ -1,0 +1,16 @@
+{
+  "name": "@games-sandbox/portal",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/departure-mono": "^6.0.1",
+    "@fontsource/saira-condensed": "^6.0.1"
+  }
+}

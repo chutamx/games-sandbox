@@ -1,31 +1,39 @@
 /**
- * Publishes every built game plus a landing page to Cloudflare Pages
- * (project `games-sandbox`, branch `main` → games-sandbox.chuta.mx).
+ * Publishes the portal (apps/portal, the console home page) plus every built game to Cloudflare
+ * Pages, project `games-sandbox`. Branch `main` is production (games-sandbox.chuta.mx); any other
+ * branch is a preview at https://<branch>.games-sandbox-d6q.pages.dev.
  *
- *   1. runs `npm run check` (validate → lint → typecheck → tests → build:games): nothing ships red,
- *   2. assembles dist/site/: one folder per game (its dist/) and an index.html linking them,
- *      titled from each blueprint's `game.title`,
- *   3. runs `wrangler pages deploy dist/site --project-name games-sandbox --branch main`.
+ *   1. runs `npm run check` (validate → lint → typecheck → tests → build of games and portal),
+ *   2. assembles dist/site/: the portal at the root and one folder per game (its dist/),
+ *   3. runs `wrangler pages deploy dist/site --project-name games-sandbox --branch <branch>`.
  *
  * Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment (never printed).
  *
- * Usage: npm run deploy [-- --dry-run] [-- --skip-check]
- *   --dry-run     build and assemble dist/site/, but do not upload
- *   --skip-check  skip `npm run check` (games must already be built)
+ * Usage: npm run deploy [-- --branch <name>] [--dry-run] [--skip-check]
+ *   --branch <name>  Pages branch (default main = production); e.g. --branch portal-consola
+ *   --dry-run        build and assemble dist/site/, but do not upload
+ *   --skip-check     skip `npm run check` (games and portal must already be built)
  */
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 const PROJECT = 'games-sandbox';
-const BRANCH = 'main';
 const WRANGLER = 'wrangler@4';
+const PREVIEW_HOST = 'games-sandbox-d6q.pages.dev'; // the project's pages.dev subdomain
 
 const root = join(import.meta.dirname, '..');
 const site = join(root, 'dist', 'site');
-const args = new Set(process.argv.slice(2));
+const argv = process.argv.slice(2);
+const args = new Set(argv);
 const dryRun = args.has('--dry-run');
 const skipCheck = args.has('--skip-check');
+const branchAt = argv.indexOf('--branch');
+const branch = branchAt >= 0 ? argv[branchAt + 1] : 'main';
+if (!branch || !/^[a-z0-9][a-z0-9-]{0,27}$/.test(branch)) {
+  console.error('✗ --branch needs a name: lowercase letters, digits and dashes, e.g. --branch portal-consola');
+  process.exit(1);
+}
 
 function run(cmd: string, cmdArgs: string[]) {
   const r = spawnSync(cmd, cmdArgs, { cwd: root, stdio: 'inherit' });
@@ -34,9 +42,6 @@ function run(cmd: string, cmdArgs: string[]) {
     process.exit(1);
   }
 }
-
-const escapeHtml = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 if (!dryRun) {
   const missing = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'].filter((k) => !process.env[k]);
@@ -57,46 +62,29 @@ const games = readdirSync(join(root, 'games'))
       console.error(`✗ games/${slug} is not built: run \`npm run build:games\` (or drop --skip-check)`);
       process.exit(1);
     }
-    const blueprint = JSON.parse(readFileSync(join(root, 'games', slug, 'blueprint.json'), 'utf8'));
-    return { slug, title: String(blueprint.game?.title ?? slug), dist };
+    return { slug, dist };
   });
 
-rmSync(site, { recursive: true, force: true });
-mkdirSync(site, { recursive: true });
-for (const g of games) cpSync(g.dist, join(site, g.slug), { recursive: true });
+const portal = join(root, 'apps', 'portal', 'dist');
+if (!existsSync(join(portal, 'index.html'))) {
+  console.error('✗ apps/portal is not built: run `npm run build:games` (or drop --skip-check)');
+  process.exit(1);
+}
 
-const links = games.map((g) => `  <a href="./${g.slug}/">${escapeHtml(g.title)}</a>`).join('\n');
-writeFileSync(
-  join(site, 'index.html'),
-  `<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Juegos</title>
-<style>
-  body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111; color: #eee; }
-  main { padding: 2rem; text-align: center; }
-  a { display: block; margin: 1rem 0; padding: 1.25rem 2rem; border-radius: 12px; background: #2a2a2a; color: #fff; font-size: 1.4rem; text-decoration: none; }
-  a:hover, a:focus { background: #3a3a3a; }
-</style>
-</head>
-<body>
-<main>
-  <h1>Juegos</h1>
-${links}
-</main>
-</body>
-</html>
-`,
-);
-console.log(`✓ assembled dist/site/ with ${games.length} game(s): ${games.map((g) => g.slug).join(', ')}`);
+rmSync(site, { recursive: true, force: true });
+cpSync(portal, site, { recursive: true });
+for (const g of games) cpSync(g.dist, join(site, g.slug), { recursive: true });
+console.log(`✓ assembled dist/site/: portal + ${games.length} game(s): ${games.map((g) => g.slug).join(', ')}`);
 
 if (dryRun) {
   console.log('dry run: not uploading. Without --dry-run this would run:');
-  console.log(`  npx ${WRANGLER} pages deploy dist/site --project-name ${PROJECT} --branch ${BRANCH}`);
+  console.log(`  npx ${WRANGLER} pages deploy dist/site --project-name ${PROJECT} --branch ${branch}`);
   process.exit(0);
 }
 
-run('npx', ['--yes', WRANGLER, 'pages', 'deploy', 'dist/site', '--project-name', PROJECT, '--branch', BRANCH, '--commit-dirty=true']);
-console.log('✓ deployed');
+run('npx', ['--yes', WRANGLER, 'pages', 'deploy', 'dist/site', '--project-name', PROJECT, '--branch', branch, '--commit-dirty=true']);
+console.log(
+  branch === 'main'
+    ? '✓ deployed to production (games-sandbox.chuta.mx)'
+    : `✓ deployed preview: https://${branch}.${PREVIEW_HOST}`,
+);

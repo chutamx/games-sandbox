@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#c4161f" />
+    <meta name="description" content="La consola de juegos de Mateo: su colección y, pronto, juegos nuevos." />
+    <title>Games Sandbox</title>
+    <script>
+      // Paint the chosen console color before the first frame (see src/colors.ts).
+      try {
+        var c = localStorage.getItem('gs-console-color');
+        if (c) document.documentElement.dataset.color = c;
+      } catch (e) {}
+    </script>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='3' fill='%23d01f28'/%3E%3Crect x='3' y='3' width='10' height='7' fill='%230e1530'/%3E%3Crect x='5' y='5' width='2' height='2' fill='%23ffd23e'/%3E%3Crect x='4' y='12' width='2' height='2' fill='%23d6d2c5'/%3E%3Crect x='10' y='12' width='2' height='2' fill='%23e2347a'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <main class="stage">
+      <div class="device">
+        <header class="top">
+          <div class="leds" aria-hidden="true">
+            <span class="led green lit"></span>
+            <span id="led-activity" class="led yellow"></span>
+            <span class="led red"></span>
+          </div>
+          <p class="brand"><span class="brand-name">Games Sandbox</span><span class="brand-sub">consola de creación</span></p>
+          <span class="screws" aria-hidden="true"><i></i><i></i></span>
+        </header>
+
+        <section class="bezel" aria-label="Pantalla">
+          <div class="screen">
+            <div class="status">
+              <span class="who"><span class="who-dot" aria-hidden="true"></span><span id="player-name"></span></span>
+              <span class="status-right">
+                <time id="clock"></time>
+                <span class="battery" aria-hidden="true"><i></i><i></i><i></i></span>
+              </span>
+            </div>
+            <div id="view" class="view"></div>
+            <nav class="tabs" aria-label="Secciones">
+              <a id="tab-home" href="#/" data-tab="home"><span>Inicio</span></a>
+              <a id="tab-collection" href="#/coleccion" data-tab="collection"><span>Colección</span></a>
+            </nav>
+            <p id="toast" class="toast" role="status"></p>
+            <span class="glass" aria-hidden="true"></span>
+          </div>
+          <div class="bezel-foot" aria-hidden="true">
+            <span class="power-dot"></span>
+            <span>Pantalla táctil</span>
+          </div>
+        </section>
+
+        <footer class="controls">
+          <div class="keys">
+            <div class="key-group">
+              <button id="key-back" class="key" type="button" aria-label="Atrás"><span class="key-cap"></span></button>
+              <span class="key-label" aria-hidden="true">Atrás</span>
+            </div>
+            <div class="key-group">
+              <button id="key-home" class="key key-cream" type="button" aria-label="Inicio"><span class="key-cap"></span></button>
+              <span class="key-label" aria-hidden="true">Inicio</span>
+            </div>
+          </div>
+          <span class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </footer>
+      </div>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
